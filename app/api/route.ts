@@ -23,9 +23,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate platform
-    if (!["web", "whatsapp", "messenger"].includes(platform)) {
+    if (!["web", "whatsapp", "messenger", "instagram"].includes(platform)) {
       return NextResponse.json(
-        { error: "Invalid platform. Must be: web, whatsapp, or messenger" },
+        { error: "Invalid platform. Must be: web, whatsapp, messenger, or instagram" },
         { status: 400 }
       );
     }

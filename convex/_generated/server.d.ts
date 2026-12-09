@@ -22,6 +22,20 @@ import {
 import type { DataModel } from "./dataModel.js";
 
 /**
+ * Typesafe environment variables declared in `convex.config.ts`.
+ */
+type Env = {
+  readonly GEMINI_API_KEY: string | undefined;
+  readonly GOOGLE_OAUTH_CLIENT_ID: string | undefined;
+  readonly GOOGLE_OAUTH_CLIENT_SECRET: string | undefined;
+  readonly GOOGLE_TOKEN_ENCRYPTION_KEY: string | undefined;
+  readonly META_APP_SECRET: string | undefined;
+  readonly META_GRAPH_API_VERSION: string | undefined;
+  readonly META_TOKEN_ENCRYPTION_KEY: string | undefined;
+  readonly META_WEBHOOK_VERIFY_TOKEN: string | undefined;
+};
+
+/**
  * Define a query in this Convex app's public API.
  *
  * This function will be allowed to read your Convex database and will be accessible from the client.
@@ -94,6 +108,11 @@ export declare const internalAction: ActionBuilder<DataModel, "internal">;
  * @returns The wrapped function. Import this function from `convex/http.js` and route it to hook it up.
  */
 export declare const httpAction: HttpActionBuilder;
+
+/**
+ * Typesafe environment variables declared in `convex.config.ts`.
+ */
+export declare const env: Env;
 
 /**
  * A set of services for use within Convex query functions.

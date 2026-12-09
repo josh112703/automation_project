@@ -26,7 +26,9 @@ export default function SimulatorPage() {
   const processMessage = useAction(api.aiAction.processMessage);
   const [sender, setSender] = useState("customer@example.com");
   const [content, setContent] = useState("");
-  const [platform, setPlatform] = useState<"web" | "whatsapp" | "messenger">("web");
+  const [platform, setPlatform] = useState<
+    "web" | "whatsapp" | "messenger" | "instagram"
+  >("web");
   const [isProcessing, setIsProcessing] = useState(false);
 
   if (isLoading) {
@@ -109,6 +111,7 @@ export default function SimulatorPage() {
                       <SelectItem value="web">Web</SelectItem>
                       <SelectItem value="whatsapp">WhatsApp</SelectItem>
                       <SelectItem value="messenger">Messenger</SelectItem>
+                      <SelectItem value="instagram">Instagram</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

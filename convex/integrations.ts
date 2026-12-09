@@ -32,7 +32,12 @@ export const receiveMessage = action({
     token: v.string(),
     sender: v.string(),
     content: v.string(),
-    platform: v.union(v.literal("web"), v.literal("whatsapp"), v.literal("messenger")),
+    platform: v.union(
+      v.literal("web"),
+      v.literal("whatsapp"),
+      v.literal("messenger"),
+      v.literal("instagram")
+    ),
   },
   handler: async (ctx, args): Promise<{
     success: true;

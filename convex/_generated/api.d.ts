@@ -10,11 +10,14 @@
 
 import type * as aiAction from "../aiAction.js";
 import type * as auth from "../auth.js";
+import type * as facebook from "../facebook.js";
 import type * as googleCalendar from "../googleCalendar.js";
+import type * as googleCalendarAuth from "../googleCalendarAuth.js";
 import type * as http from "../http.js";
 import type * as integrations from "../integrations.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as messages from "../messages.js";
+import type * as metaWebhook from "../metaWebhook.js";
 import type * as scheduler from "../scheduler.js";
 import type * as settings from "../settings.js";
 import type * as templates from "../templates.js";
@@ -29,11 +32,14 @@ import type {
 declare const fullApi: ApiFromModules<{
   aiAction: typeof aiAction;
   auth: typeof auth;
+  facebook: typeof facebook;
   googleCalendar: typeof googleCalendar;
+  googleCalendarAuth: typeof googleCalendarAuth;
   http: typeof http;
   integrations: typeof integrations;
   "lib/auth": typeof lib_auth;
   messages: typeof messages;
+  metaWebhook: typeof metaWebhook;
   scheduler: typeof scheduler;
   settings: typeof settings;
   templates: typeof templates;

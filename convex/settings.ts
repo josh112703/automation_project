@@ -36,6 +36,7 @@ export const get = query({
     }
     const safeSettings = { ...settings };
     delete safeSettings.integrationTokenHash;
+    delete safeSettings.googlePrivateKey;
     return safeSettings;
   },
 });

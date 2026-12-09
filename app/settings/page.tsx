@@ -1,21 +1,37 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useEffect, useState } from "react";
+import { useAction, useQuery, useMutation } from "convex/react";
+import { useAuthToken } from "@convex-dev/auth/react";
 import { api } from "../../convex/_generated/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Save, Settings } from "lucide-react";
+import { MessageSquare, Save, Settings } from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 
 export default function SettingsPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
+  const authToken = useAuthToken();
   const settings = useQuery(api.settings.get, isAuthenticated ? {} : "skip");
   const upsertSettings = useMutation(api.settings.upsert);
   const setIntegrationTokenHash = useMutation(api.settings.setIntegrationTokenHash);
+  const facebookConnections = useQuery(
+    api.facebook.listConnections,
+    isAuthenticated ? {} : "skip"
+  );
+  const beginFacebookConnection = useMutation(api.facebook.beginConnection);
+  const disconnectFacebookPage = useMutation(api.facebook.disconnectPage);
+  const googleCalendarConnection = useQuery(
+    api.googleCalendarAuth.currentConnection,
+    isAuthenticated ? {} : "skip"
+  );
+  const beginGoogleCalendarConnection = useMutation(
+    api.googleCalendarAuth.beginConnection
+  );
+  const disconnectGoogleCalendar = useAction(api.googleCalendar.disconnect);
   const legacyClaimStatus = useQuery(
     api.settings.legacyClaimStatus,
     isAuthenticated ? {} : "skip"
@@ -25,15 +41,65 @@ export default function SettingsPage() {
     systemInstruction: "",
     operatingHours: "09:00-17:00",
     slotDurationMinutes: 30,
-    googleCalendarId: "",
-    googleServiceAccountEmail: "",
-    googlePrivateKey: "",
     googleWebhookSecret: "",
   });
   const [isSaving, setIsSaving] = useState(false);
   const [integrationToken, setIntegrationToken] = useState("");
   const [isGeneratingToken, setIsGeneratingToken] = useState(false);
   const [isClaimingLegacyData, setIsClaimingLegacyData] = useState(false);
+  const [isConnectingFacebook, setIsConnectingFacebook] = useState(false);
+  const [disconnectingFacebookPage, setDisconnectingFacebookPage] = useState("");
+  const [facebookNotice, setFacebookNotice] = useState("");
+  const [isConnectingGoogleCalendar, setIsConnectingGoogleCalendar] = useState(false);
+  const [isDisconnectingGoogleCalendar, setIsDisconnectingGoogleCalendar] =
+    useState(false);
+  const [googleCalendarNotice, setGoogleCalendarNotice] = useState("");
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const facebookResult = url.searchParams.get("facebook");
+    const googleResult = url.searchParams.get("googleCalendar");
+    const facebookNotices: Record<string, string> = {
+      connected: "Facebook Page connection completed.",
+      cancelled: "Facebook Page connection was cancelled.",
+      no_pages: "No eligible Facebook Pages were found. Check Page access and try again.",
+      setup_required: "Facebook connection is not configured. Check the setup instructions.",
+      error: "Facebook Page connection failed. Check the setup and try again.",
+    };
+    const googleNotices: Record<string, string> = {
+      connected: "Google Calendar connected successfully.",
+      cancelled: "Google Calendar connection was cancelled.",
+      setup_required: "Google Calendar OAuth is not configured. Check the setup instructions.",
+      error: "Google Calendar connection failed. Check the setup and try again.",
+    };
+    if (facebookResult && facebookNotices[facebookResult]) {
+      url.searchParams.delete("facebook");
+    }
+    if (googleResult && googleNotices[googleResult]) {
+      url.searchParams.delete("googleCalendar");
+    }
+    if (facebookResult || googleResult) {
+      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+      const timers: number[] = [];
+      if (facebookResult && facebookNotices[facebookResult]) {
+        timers.push(
+          window.setTimeout(
+            () => setFacebookNotice(facebookNotices[facebookResult]),
+            0
+          )
+        );
+      }
+      if (googleResult && googleNotices[googleResult]) {
+        timers.push(
+          window.setTimeout(
+            () => setGoogleCalendarNotice(googleNotices[googleResult]),
+            0
+          )
+        );
+      }
+      return () => timers.forEach((timer) => window.clearTimeout(timer));
+    }
+  }, []);
 
   if (isLoading) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
@@ -50,10 +116,8 @@ export default function SettingsPage() {
         systemInstruction: formData.systemInstruction || settings?.systemInstruction || "",
         operatingHours: formData.operatingHours || settings?.operatingHours || "09:00-17:00",
         slotDurationMinutes: formData.slotDurationMinutes || settings?.slotDurationMinutes || 30,
-        googleCalendarId: formData.googleCalendarId || settings?.googleCalendarId,
-        googleServiceAccountEmail: formData.googleServiceAccountEmail || settings?.googleServiceAccountEmail,
-        googlePrivateKey: formData.googlePrivateKey || settings?.googlePrivateKey,
-        googleWebhookSecret: formData.googleWebhookSecret || settings?.googleWebhookSecret,
+        googleWebhookSecret:
+          formData.googleWebhookSecret || settings?.googleWebhookSecret,
       });
       alert("Settings saved successfully!");
     } catch (error) {
@@ -96,6 +160,124 @@ export default function SettingsPage() {
       alert("Could not claim the existing records. Please try again.");
     } finally {
       setIsClaimingLegacyData(false);
+    }
+  };
+
+  const handleConnectFacebook = async () => {
+    setIsConnectingFacebook(true);
+    setFacebookNotice("");
+    try {
+      const state = crypto.randomUUID();
+      await beginFacebookConnection({ state });
+      const response = await fetch("/api/facebook/connect", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${authToken ?? ""}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ state }),
+      });
+      const result: unknown = await response.json();
+      if (
+        !response.ok ||
+        typeof result !== "object" ||
+        result === null ||
+        !("url" in result) ||
+        typeof result.url !== "string"
+      ) {
+        if (
+          typeof result === "object" &&
+          result !== null &&
+          "error" in result &&
+          result.error === "setup_required"
+        ) {
+          setFacebookNotice(
+            "Facebook connection is not configured. Check the setup instructions."
+          );
+          setIsConnectingFacebook(false);
+          return;
+        }
+        throw new Error("Facebook connection could not be started.");
+      }
+      window.location.assign(result.url);
+    } catch (error) {
+      console.error("Could not begin Facebook Page connection:", error);
+      setFacebookNotice("Could not start Facebook connection. Please try again.");
+      setIsConnectingFacebook(false);
+    }
+  };
+
+  const handleDisconnectFacebookPage = async (pageId: string) => {
+    setDisconnectingFacebookPage(pageId);
+    try {
+      await disconnectFacebookPage({ pageId });
+      setFacebookNotice("Facebook Page disconnected.");
+    } catch (error) {
+      console.error("Could not disconnect Facebook Page:", error);
+      setFacebookNotice("Could not disconnect this Facebook Page. Please try again.");
+    } finally {
+      setDisconnectingFacebookPage("");
+    }
+  };
+
+  const handleConnectGoogleCalendar = async () => {
+    setIsConnectingGoogleCalendar(true);
+    setGoogleCalendarNotice("");
+    try {
+      const state = crypto.randomUUID();
+      await beginGoogleCalendarConnection({ state });
+      const response = await fetch("/api/google-calendar/connect", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${authToken ?? ""}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ state }),
+      });
+      const result: unknown = await response.json();
+      if (
+        !response.ok ||
+        typeof result !== "object" ||
+        result === null ||
+        !("url" in result) ||
+        typeof result.url !== "string"
+      ) {
+        if (
+          typeof result === "object" &&
+          result !== null &&
+          "error" in result &&
+          result.error === "setup_required"
+        ) {
+          setGoogleCalendarNotice(
+            "Google Calendar OAuth is not configured. Check the setup instructions."
+          );
+          setIsConnectingGoogleCalendar(false);
+          return;
+        }
+        throw new Error("Google Calendar connection could not be started.");
+      }
+      window.location.assign(result.url);
+    } catch (error) {
+      console.error("Could not begin Google Calendar connection:", error);
+      setGoogleCalendarNotice(
+        "Could not start Google Calendar connection. Please try again."
+      );
+      setIsConnectingGoogleCalendar(false);
+    }
+  };
+
+  const handleDisconnectGoogleCalendar = async () => {
+    setIsDisconnectingGoogleCalendar(true);
+    try {
+      await disconnectGoogleCalendar({});
+      setGoogleCalendarNotice("Google Calendar disconnected.");
+    } catch (error) {
+      console.error("Could not disconnect Google Calendar:", error);
+      setGoogleCalendarNotice(
+        "Could not disconnect Google Calendar. Please try again."
+      );
+    } finally {
+      setIsDisconnectingGoogleCalendar(false);
     }
   };
 
@@ -174,6 +356,86 @@ export default function SettingsPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Facebook Messenger Pages</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Click below and sign in to Facebook to connect a Page and its linked
+            Instagram Business account. You do not need to enter app credentials;
+            the app administrator configures those once.
+          </p>
+          {facebookNotice && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {facebookNotice}
+            </p>
+          )}
+          <Button
+            variant="outline"
+            onClick={handleConnectFacebook}
+            disabled={isConnectingFacebook}
+          >
+            <MessageSquare className="mr-2 h-4 w-4" />
+            {isConnectingFacebook ? "Connecting..." : "Connect Facebook Page"}
+          </Button>
+          <div className="space-y-3">
+            {facebookConnections === undefined ? (
+              <p className="text-sm text-muted-foreground">
+                Loading connected Pages...
+              </p>
+            ) : facebookConnections.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No Facebook Pages are connected.
+              </p>
+            ) : (
+              facebookConnections.map((connection) => (
+                <div
+                  key={connection.pageId}
+                  className="flex flex-wrap items-center justify-between gap-3 border-t pt-3"
+                >
+                  <div>
+                    <p className="font-medium">{connection.pageName}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Page ID: {connection.pageId}
+                    </p>
+                    {connection.instagramAccountId && (
+                      <p className="text-xs text-muted-foreground">
+                        Instagram:{" "}
+                        {connection.instagramUsername
+                          ? `@${connection.instagramUsername}`
+                          : connection.instagramAccountId}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleDisconnectFacebookPage(connection.pageId)}
+                    disabled={disconnectingFacebookPage === connection.pageId}
+                  >
+                    {disconnectingFacebookPage === connection.pageId
+                      ? "Disconnecting..."
+                      : "Disconnect"}
+                  </Button>
+                </div>
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>TikTok Messaging</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            TikTok direct-message automation is unavailable until this app has
+            approved TikTok Business Messaging API or partner access.
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>AI Configuration</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -228,88 +490,66 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Environment Variables</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="geminiKey">Google Gemini API Key</Label>
-            <Input
-              id="geminiKey"
-              type="password"
-              value={process.env.NEXT_PUBLIC_GEMINI_API_KEY || ""}
-              disabled
-              placeholder="Set in .env.local file"
-              className="mt-2"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Set GEMINI_API_KEY in your .env.local file. This field is read-only.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
 
       <Card>
         <CardHeader>
           <CardTitle>Google Calendar Integration</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="googleCalendarId">Google Calendar ID</Label>
-            <Input
-              id="googleCalendarId"
-              value={formData.googleCalendarId || settings?.googleCalendarId || ""}
-              onChange={(e) => setFormData({ ...formData, googleCalendarId: e.target.value })}
-              placeholder="primary@example.com"
-              className="mt-2"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              The email address or ID of your Google Calendar. Share your calendar with your service account.
+          <p className="text-sm text-muted-foreground">
+            Click below and sign in to Google to connect your account. The app
+            uses your primary calendar for availability and appointments. You
+            do not need to enter OAuth credentials; the app administrator
+            configures those once.
+          </p>
+          {googleCalendarNotice && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {googleCalendarNotice}
             </p>
-          </div>
-
-          <div>
-            <Label htmlFor="googleServiceAccountEmail">Service Account Email</Label>
-            <Input
-              id="googleServiceAccountEmail"
-              value={formData.googleServiceAccountEmail || settings?.googleServiceAccountEmail || ""}
-              onChange={(e) => setFormData({ ...formData, googleServiceAccountEmail: e.target.value })}
-              placeholder="service-account@project.iam.gserviceaccount.com"
-              className="mt-2"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Email address of your Google Cloud service account.
-            </p>
-          </div>
-
-          <div>
-            <Label htmlFor="googlePrivateKey">Service Account Private Key</Label>
-            <Textarea
-              id="googlePrivateKey"
-              value={formData.googlePrivateKey || settings?.googlePrivateKey || ""}
-              onChange={(e) => setFormData({ ...formData, googlePrivateKey: e.target.value })}
-              placeholder="-----BEGIN PRIVATE KEY-----\n..."
-              rows={4}
-              className="mt-2 font-mono text-xs"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Private key from your Google Cloud service account JSON file. Keep this secure!
-            </p>
-          </div>
-
-          <div>
-            <Label htmlFor="googleWebhookSecret">Webhook Secret</Label>
+          )}
+          {googleCalendarConnection ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+              <div>
+                <p className="font-medium">{googleCalendarConnection.email}</p>
+                <p className="text-xs text-muted-foreground">
+                  Connected to the primary calendar
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={handleDisconnectGoogleCalendar}
+                disabled={isDisconnectingGoogleCalendar}
+              >
+                {isDisconnectingGoogleCalendar ? "Disconnecting..." : "Disconnect"}
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              onClick={handleConnectGoogleCalendar}
+              disabled={isConnectingGoogleCalendar}
+            >
+              {isConnectingGoogleCalendar
+                ? "Connecting..."
+                : "Connect Google Calendar"}
+            </Button>
+          )}
+          <div className="space-y-2 border-t pt-4">
+            <Label htmlFor="googleWebhookSecret">Google Calendar webhook secret</Label>
             <Input
               id="googleWebhookSecret"
               type="password"
               value={formData.googleWebhookSecret || settings?.googleWebhookSecret || ""}
-              onChange={(e) => setFormData({ ...formData, googleWebhookSecret: e.target.value })}
-              placeholder="Your webhook secret"
-              className="mt-2"
+              onChange={(event) =>
+                setFormData({
+                  ...formData,
+                  googleWebhookSecret: event.target.value,
+                })
+              }
+              placeholder="Set only if using Google Calendar push notifications"
             />
-            <p className="text-xs text-muted-foreground mt-1">
-              Secret for verifying Google Calendar webhook notifications.
+            <p className="text-xs text-muted-foreground">
+              Optional. Used only to verify Google Calendar push notifications.
             </p>
           </div>
         </CardContent>

@@ -9,8 +9,10 @@ A full-stack automated messaging and appointment scheduling application built wi
 - **Template System**: Create and manage message templates with trigger keywords
 - **Real-Time Dashboard**: Live statistics for messages, appointments, and templates
 - **Message Simulator**: Test the AI response system with an interactive chat interface
-- **Webhook Integration**: HTTP endpoint for external messaging platforms (WhatsApp, Messenger)
-- **Multi-Platform Support**: Web, WhatsApp, and Messenger integration
+- **Webhook Integration**: HTTP endpoint for external messaging platforms (WhatsApp, Messenger, Instagram)
+- **Multi-Platform Support**: Web, WhatsApp, Messenger, and Instagram
+- **Facebook Page Connection**: Connect Messenger Pages from Settings using Meta OAuth
+- **Google Calendar OAuth**: Connect a user's primary calendar without service-account credentials
 
 ## Tech Stack
 
@@ -39,10 +41,12 @@ Create a `.env.local` file in the root directory:
 
 ```env
 NEXT_PUBLIC_CONVEX_URL=your_convex_deployment_url
-GEMINI_API_KEY=your_gemini_api_key
 ```
 
 See [SETUP.md](./SETUP.md) for detailed instructions on obtaining these credentials.
+The Gemini API key is set in the Convex deployment because AI processing runs
+there. The same guide includes Meta app configuration and Facebook Page
+connection steps.
 
 ### 3. Initialize Convex
 
@@ -185,6 +189,13 @@ Use the `/api` endpoint to integrate with:
 - Meta Graph API (WhatsApp/Messenger)
 - Custom web applications
 - Third-party messaging platforms
+
+To authorize a Facebook Page for Messenger, open `/settings` and choose
+**Connect Facebook Page**. This also connects any eligible linked Instagram
+professional account. Incoming text DMs can be handled by the existing AI
+pipeline after the Meta webhook is configured. TikTok messaging is pending
+approved TikTok Business Messaging API or partner access. See
+[SETUP.md](./SETUP.md) for all provider setup and review requirements.
 
 ## Development
 

@@ -22,7 +22,12 @@ export const send = mutation({
     sender: v.string(),
     content: v.string(),
     direction: v.union(v.literal("incoming"), v.literal("outgoing")),
-    platform: v.union(v.literal("web"), v.literal("whatsapp"), v.literal("messenger")),
+    platform: v.union(
+      v.literal("web"),
+      v.literal("whatsapp"),
+      v.literal("messenger"),
+      v.literal("instagram")
+    ),
   },
   handler: async (ctx, args): Promise<Id<"messages">> => {
     const ownerId = await requireUserId(ctx);
@@ -39,7 +44,12 @@ export const sendForOwner = internalMutation({
     sender: v.string(),
     content: v.string(),
     direction: v.union(v.literal("incoming"), v.literal("outgoing")),
-    platform: v.union(v.literal("web"), v.literal("whatsapp"), v.literal("messenger")),
+    platform: v.union(
+      v.literal("web"),
+      v.literal("whatsapp"),
+      v.literal("messenger"),
+      v.literal("instagram")
+    ),
   },
   handler: async (ctx, args) => {
     return await ctx.db.insert("messages", {
@@ -51,6 +61,53 @@ export const sendForOwner = internalMutation({
       platform: args.platform,
       status: "received",
     });
+  },
+});
+
+export const receiveProviderMessage = internalMutation({
+  args: {
+    ownerId: v.id("users"),
+    sender: v.string(),
+    content: v.string(),
+    platform: v.union(v.literal("messenger"), v.literal("instagram")),
+    providerMessageKey: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("messages")
+      .withIndex("by_provider_message_key", (q) =>
+        q.eq("providerMessageKey", args.providerMessageKey)
+      )
+      .unique();
+    if (existing) {
+      return null;
+    }
+
+    return await ctx.db.insert("messages", {
+      ownerId: args.ownerId,
+      sender: args.sender,
+      content: args.content,
+      direction: "incoming",
+      timestamp: Date.now(),
+      platform: args.platform,
+      status: "received",
+      providerMessageKey: args.providerMessageKey,
+    });
+  },
+});
+
+export const releaseProviderMessage = internalMutation({
+  args: { providerMessageKey: v.string() },
+  handler: async (ctx, args) => {
+    const message = await ctx.db
+      .query("messages")
+      .withIndex("by_provider_message_key", (q) =>
+        q.eq("providerMessageKey", args.providerMessageKey)
+      )
+      .unique();
+    if (message) {
+      await ctx.db.patch(message._id, { providerMessageKey: undefined });
+    }
   },
 });
 

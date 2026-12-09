@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { action, internalAction } from "./_generated/server";
+import { action, env, internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { requireUserId } from "./lib/auth";
@@ -40,7 +40,12 @@ export const processMessage = action({
   args: {
     sender: v.string(),
     content: v.string(),
-    platform: v.union(v.literal("web"), v.literal("whatsapp"), v.literal("messenger")),
+    platform: v.union(
+      v.literal("web"),
+      v.literal("whatsapp"),
+      v.literal("messenger"),
+      v.literal("instagram")
+    ),
     messageId: v.optional(v.id("messages")),
   },
   handler: async (ctx, args): Promise<AiResponse> => {
@@ -57,7 +62,12 @@ export const processMessageForOwner = internalAction({
     ownerId: v.id("users"),
     sender: v.string(),
     content: v.string(),
-    platform: v.union(v.literal("web"), v.literal("whatsapp"), v.literal("messenger")),
+    platform: v.union(
+      v.literal("web"),
+      v.literal("whatsapp"),
+      v.literal("messenger"),
+      v.literal("instagram")
+    ),
     messageId: v.optional(v.id("messages")),
   },
   handler: async (ctx, args): Promise<AiResponse> => {
@@ -109,8 +119,14 @@ export const processMessageForOwner = internalAction({
 
     // Prepare context for Gemini
     // Call Gemini API
-    const genAI = new GoogleGenerativeAI((process.env.GEMINI_API_KEY as string) || "");
-    const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash" });
+    const apiKey = env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new Error(
+        'Gemini API key is not configured in Convex. Set it with "npx convex env set GEMINI_API_KEY".'
+      );
+    }
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: "gemini-3.6-flash" });
 
     const prompt = `
 You are a helpful, friendly human assistant for an automated messaging and appointment scheduling system. Your responses should feel natural and conversational, not robotic.
@@ -193,8 +209,12 @@ Rules:
           const settings = await ctx.runQuery(internal.settings.getForOwner, {
             ownerId: args.ownerId,
           });
-          if (settings?.googleCalendarId) {
-            const slotDuration = settings.slotDurationMinutes;
+          const calendarConnection = await ctx.runQuery(
+            internal.googleCalendarAuth.getForOwner,
+            { ownerId: args.ownerId }
+          );
+          if (calendarConnection || settings?.googleCalendarId) {
+            const slotDuration = settings?.slotDurationMinutes ?? 30;
             
             // Calculate start and end times
             const [hours, minutes] = aiResponse.bookingDetails.time.split(":").map(Number);

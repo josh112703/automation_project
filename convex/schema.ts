@@ -10,12 +10,19 @@ export default defineSchema({
     content: v.string(),
     direction: v.union(v.literal("incoming"), v.literal("outgoing")),
     timestamp: v.number(),
-    platform: v.union(v.literal("web"), v.literal("whatsapp"), v.literal("messenger")),
+    platform: v.union(
+      v.literal("web"),
+      v.literal("whatsapp"),
+      v.literal("messenger"),
+      v.literal("instagram")
+    ),
     status: v.union(v.literal("received"), v.literal("replied"), v.literal("flagged")),
+    providerMessageKey: v.optional(v.string()),
   })
     .index("by_timestamp", ["timestamp"])
     .index("by_sender", ["sender"])
-    .index("by_owner_timestamp", ["ownerId", "timestamp"]),
+    .index("by_owner_timestamp", ["ownerId", "timestamp"])
+    .index("by_provider_message_key", ["providerMessageKey"]),
 
   templates: defineTable({
     ownerId: v.optional(v.id("users")),
@@ -57,6 +64,48 @@ export default defineSchema({
     .index("by_owner", ["ownerId"])
     .index("by_integration_token", ["integrationTokenHash"])
     .index("by_google_webhook_secret", ["googleWebhookSecret"]),
+
+  facebookConnectAttempts: defineTable({
+    ownerId: v.id("users"),
+    state: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_state", ["state"])
+    .index("by_owner", ["ownerId"]),
+
+  facebookConnections: defineTable({
+    ownerId: v.id("users"),
+    pageId: v.string(),
+    pageName: v.string(),
+    instagramAccountId: v.optional(v.string()),
+    instagramUsername: v.optional(v.string()),
+    encryptedAccessToken: v.string(),
+    accessTokenIv: v.string(),
+    accessTokenAuthTag: v.string(),
+    connectedAt: v.number(),
+  })
+    .index("by_owner", ["ownerId"])
+    .index("by_owner_and_page_id", ["ownerId", "pageId"])
+    .index("by_page_id", ["pageId"])
+    .index("by_instagram_account_id", ["instagramAccountId"]),
+
+  googleCalendarConnectAttempts: defineTable({
+    ownerId: v.id("users"),
+    state: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_state", ["state"])
+    .index("by_owner", ["ownerId"]),
+
+  googleCalendarConnections: defineTable({
+    ownerId: v.id("users"),
+    email: v.string(),
+    calendarId: v.string(),
+    encryptedRefreshToken: v.string(),
+    refreshTokenIv: v.string(),
+    refreshTokenAuthTag: v.string(),
+    connectedAt: v.number(),
+  }).index("by_owner", ["ownerId"]),
 
   legacyDataClaims: defineTable({
     ownerId: v.id("users"),
