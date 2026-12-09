@@ -8,13 +8,37 @@
  * @module
  */
 
+import type * as aiAction from "../aiAction.js";
+import type * as auth from "../auth.js";
+import type * as googleCalendar from "../googleCalendar.js";
+import type * as http from "../http.js";
+import type * as integrations from "../integrations.js";
+import type * as lib_auth from "../lib/auth.js";
+import type * as messages from "../messages.js";
+import type * as scheduler from "../scheduler.js";
+import type * as settings from "../settings.js";
+import type * as templates from "../templates.js";
+import type * as users from "../users.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  aiAction: typeof aiAction;
+  auth: typeof auth;
+  googleCalendar: typeof googleCalendar;
+  http: typeof http;
+  integrations: typeof integrations;
+  "lib/auth": typeof lib_auth;
+  messages: typeof messages;
+  scheduler: typeof scheduler;
+  settings: typeof settings;
+  templates: typeof templates;
+  users: typeof users;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.
