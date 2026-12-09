@@ -75,6 +75,7 @@ export const completeConnection = mutation({
   args: {
     state: v.string(),
     email: v.string(),
+    timeZone: v.string(),
     refreshToken: v.optional(encryptedRefreshTokenValidator),
   },
   handler: async (ctx, args) => {
@@ -109,6 +110,7 @@ export const completeConnection = mutation({
       ownerId: attempt.ownerId,
       email: args.email,
       calendarId: "primary",
+      timeZone: args.timeZone,
       ...storedRefreshToken,
       connectedAt: Date.now(),
     };
@@ -146,6 +148,7 @@ export const currentConnection = query({
     return {
       email: connection.email,
       calendarId: connection.calendarId,
+      timeZone: connection.timeZone,
       connectedAt: connection.connectedAt,
     };
   },

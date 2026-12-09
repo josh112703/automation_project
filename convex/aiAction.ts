@@ -36,6 +36,23 @@ function isAiResponse(value: unknown): value is AiResponse {
   );
 }
 
+function isValidBookingDetails(
+  date: string,
+  time: string,
+  today: string,
+  currentTime: string
+) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+    return false;
+  }
+  const parsedDate = new Date(`${date}T00:00:00.000Z`);
+  return (
+    !Number.isNaN(parsedDate.getTime()) &&
+    parsedDate.toISOString().slice(0, 10) === date &&
+    (date > today || (date === today && time > currentTime))
+  );
+}
+
 export const processMessage = action({
   args: {
     sender: v.string(),
@@ -87,23 +104,27 @@ export const processMessageForOwner = internalAction({
       throw new Error("Failed to initialize settings");
     }
 
-    // Get available slots for today (using Google Calendar if configured)
-    const today = new Date().toISOString().split("T")[0];
-    let availableSlots: string[] = [];
-    
-    try {
-      availableSlots = await ctx.runAction(
-        internal.googleCalendar.getAvailableSlots,
-        { ownerId: args.ownerId, date: today }
-      );
-    } catch (error) {
-      console.error("Failed to get Google Calendar availability, falling back to local:", error);
-      // Fallback to local availability
-      availableSlots = await ctx.runQuery(
-        internal.scheduler.getAvailableSlotsForOwner,
-        { ownerId: args.ownerId, date: today }
-      );
-    }
+    const calendarConnection = await ctx.runQuery(
+      internal.googleCalendarAuth.getForOwner,
+      { ownerId: args.ownerId }
+    );
+    const calendarTimeZone = calendarConnection?.timeZone ?? "UTC";
+    const localNow = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: calendarTimeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      })
+        .formatToParts(new Date())
+        .filter((part) => part.type !== "literal")
+        .map((part) => [part.type, part.value])
+    );
+    const today = `${localNow.year}-${localNow.month}-${localNow.day}`;
+    const currentTime = `${localNow.hour}:${localNow.minute}`;
 
     // Get active templates
     const templates = await ctx.runQuery(
@@ -114,7 +135,12 @@ export const processMessageForOwner = internalAction({
     // Get recent message history
     const recentMessages = await ctx.runQuery(
       internal.messages.listForOwner,
-      { ownerId: args.ownerId, limit: 10 }
+      {
+        ownerId: args.ownerId,
+        sender: args.sender,
+        platform: args.platform,
+        limit: 10,
+      }
     );
 
     // Prepare context for Gemini
@@ -136,9 +162,9 @@ System Instruction: ${settings.systemInstruction}
 Context:
 - Operating Hours: ${settings.operatingHours}
 - Slot Duration: ${settings.slotDurationMinutes} minutes
-- Available Slots Today (${today}): ${availableSlots.join(", ") || "None"}
+- Current Date: ${today}
 - Active Templates: ${JSON.stringify(templates.map((t: any) => `${t.triggerKeyword}: ${t.replyText}`))}
-- Recent Messages: ${JSON.stringify(recentMessages.slice(0, 5).map((m: any) => `${m.direction}: ${m.content}`))}
+- Recent Messages: ${JSON.stringify(recentMessages.filter((m: any) => m._id !== args.messageId).slice(0, 5).map((m: any) => `${m.direction}: ${m.content}`))}
 
 Current Message:
 - Sender: ${args.sender}
@@ -160,18 +186,19 @@ IMPORTANT GUIDELINES:
 - Use natural, conversational language
 - NEVER use emojis - keep text professional but friendly
 - Be concise and direct
-- If booking an appointment, confirm the details clearly
+- Only draft a confirmation; the server will send it after checking the calendar
 - If providing options, list them simply without excessive formatting
 
 Rules:
 1. If the message contains a template trigger keyword, use the "template" action with the appropriate reply.
-2. If the message requests an appointment and a valid slot is available, use the "book" action with booking details.
+2. If the message requests an appointment and includes a specific upcoming date and time, use the "book" action with booking details.
 3. If the message requires a general response, use the "reply" action with an appropriate response.
 4. If the message is inappropriate or requires human intervention, use the "flag" action.
-5. For booking, only book if a specific date and time are mentioned and the slot is available.
-6. Replace placeholders like {Name}, {Date}, {Time} in template replies with actual values.
-7. For a "book" action, include bookingDetails with the exact date and time.
-8. bookingDetails is optional and should be omitted for all non-booking actions.
+5. If the date or time is missing, ask the customer to clarify instead of inventing details.
+6. Never claim a time is available or confirm a booking; the server will check the connected calendar first.
+7. Replace placeholders like {Name}, {Date}, {Time} in template replies with actual values.
+8. For a "book" action, include bookingDetails with the exact date and time.
+9. bookingDetails is optional and should be omitted for all non-booking actions.
 `;
 
     try {
@@ -190,72 +217,102 @@ Rules:
         throw new Error("AI response is invalid");
       }
       const aiResponse = parsedResponse;
+      let action = aiResponse.action;
+      let responseText = aiResponse.response;
 
       // Execute action
       if (aiResponse.action === "book" && aiResponse.bookingDetails) {
-        const appointmentId = await ctx.runMutation(
-          internal.scheduler.bookAppointmentForOwner,
-          {
-          ownerId: args.ownerId,
-          clientName: args.sender,
-          clientContact: args.sender,
-          date: aiResponse.bookingDetails.date,
-          timeSlot: aiResponse.bookingDetails.time,
-          }
-        );
-
-        // Try to create Google Calendar event
-        try {
-          const settings = await ctx.runQuery(internal.settings.getForOwner, {
-            ownerId: args.ownerId,
-          });
-          const calendarConnection = await ctx.runQuery(
-            internal.googleCalendarAuth.getForOwner,
-            { ownerId: args.ownerId }
-          );
-          if (calendarConnection || settings?.googleCalendarId) {
-            const slotDuration = settings?.slotDurationMinutes ?? 30;
-            
-            // Calculate start and end times
-            const [hours, minutes] = aiResponse.bookingDetails.time.split(":").map(Number);
-            const startTime = new Date(`${aiResponse.bookingDetails.date}T${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:00`);
-            const endTime = new Date(startTime.getTime() + slotDuration * 60000);
-
-            const eventId = await ctx.runAction(
-              internal.googleCalendar.createEvent,
-              {
-              ownerId: args.ownerId,
-              title: `Appointment with ${args.sender}`,
-              description: `Automated appointment booking via messaging system`,
-              start: startTime.toISOString(),
-              end: endTime.toISOString(),
-              attendees: [args.sender],
+        const { date, time } = aiResponse.bookingDetails;
+        if (!isValidBookingDetails(date, time, today, currentTime)) {
+          action = "reply";
+          responseText = "What date and time would you prefer for the appointment?";
+        } else {
+          if (!calendarConnection && !settings.googleCalendarId) {
+            action = "flag";
+            responseText =
+              "I'm unable to confirm appointments right now. Please contact the business directly.";
+          } else {
+            try {
+              const availableSlots = await ctx.runAction(
+                internal.googleCalendar.getAvailableSlots,
+                { ownerId: args.ownerId, date }
+              );
+              if (!availableSlots.includes(time)) {
+                action = "reply";
+                responseText = availableSlots.length
+                  ? `That time is unavailable. These times are open on ${date}: ${availableSlots.join(", ")}. Which works for you?`
+                  : `There are no available appointment times on ${date}. What other date works for you?`;
+              } else {
+                const appointmentId = await ctx.runMutation(
+                  internal.scheduler.bookAppointmentForOwner,
+                  {
+                    ownerId: args.ownerId,
+                    clientName: args.sender,
+                    clientContact: args.sender,
+                    date,
+                    timeSlot: time,
+                  }
+                );
+                let calendarEventId: string | undefined;
+                try {
+                  calendarEventId = await ctx.runAction(
+                    internal.googleCalendar.createEvent,
+                    {
+                      ownerId: args.ownerId,
+                      title: `Appointment with ${args.sender}`,
+                      description: "Appointment booked through the messaging assistant",
+                      date,
+                      time,
+                      durationMinutes: settings.slotDurationMinutes,
+                    }
+                  );
+                  await ctx.runMutation(
+                    internal.scheduler.updateGoogleCalendarEventId,
+                    {
+                      ownerId: args.ownerId,
+                      appointmentId,
+                      googleCalendarEventId: calendarEventId,
+                      syncedWithGoogle: true,
+                    }
+                  );
+                  responseText = `Your appointment is confirmed for ${date} at ${time}.`;
+                } catch (error) {
+                  if (calendarEventId) {
+                    try {
+                      await ctx.runAction(
+                        internal.googleCalendar.deleteEvent,
+                        { ownerId: args.ownerId, eventId: calendarEventId }
+                      );
+                    } catch (cleanupError) {
+                      console.error(
+                        "Could not remove an unlinked Google Calendar event:",
+                        cleanupError
+                      );
+                    }
+                  }
+                  await ctx.runMutation(
+                    internal.scheduler.cancelForOwner,
+                    { ownerId: args.ownerId, appointmentId }
+                  );
+                  throw error;
+                }
               }
-            );
-
-            // Update appointment with Google Calendar event ID
-            await ctx.runMutation(
-              internal.scheduler.updateGoogleCalendarEventId,
-              {
-              ownerId: args.ownerId,
-              appointmentId,
-              googleCalendarEventId: eventId,
-              syncedWithGoogle: true,
-              }
-            );
+            } catch (error) {
+              console.error("Could not confirm appointment:", error);
+              action = "flag";
+              responseText =
+                "I'm sorry, I couldn't confirm that appointment just now. Please contact the business directly.";
+            }
           }
-        } catch (error) {
-          console.error("Failed to create Google Calendar event:", error);
-          // Don't fail the booking if Google Calendar sync fails
         }
       }
 
       // Send automated reply
-      if (aiResponse.response) {
+      if (responseText) {
         await ctx.runMutation(internal.messages.sendForOwner, {
           ownerId: args.ownerId,
-          sender: "system",
-          content: aiResponse.response,
+          sender: args.sender,
+          content: responseText,
           direction: "outgoing",
           platform: args.platform,
         });
@@ -266,11 +323,11 @@ Rules:
         await ctx.runMutation(internal.messages.updateStatusForOwner, {
           ownerId: args.ownerId,
           messageId: args.messageId,
-          status: "replied",
+          status: action === "flag" ? "flagged" : "replied",
         });
       }
 
-      return aiResponse;
+      return { ...aiResponse, action, response: responseText };
     } catch (error) {
       console.error("AI processing error:", error);
       const errorMessage = error instanceof Error ? error.message : String(error);

@@ -326,11 +326,12 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-2 border-t pt-4">
-            <h3 className="font-medium">External integrations</h3>
+            <h3 className="font-medium">Optional external chatbot integration</h3>
             <p className="text-sm text-muted-foreground">
-              Generate a bearer token for this account to authorize external
-              messaging and availability-check requests. The token is shown
-              only once; generating another replaces the previous token.
+              Only needed when connecting a separate chatbot or messaging
+              platform through the app API. Direct Facebook and Instagram
+              connections do not need this token. It is shown only once;
+              generating another replaces the previous token.
             </p>
             <Button
               variant="outline"
@@ -512,7 +513,9 @@ export default function SettingsPage() {
               <div>
                 <p className="font-medium">{googleCalendarConnection.email}</p>
                 <p className="text-xs text-muted-foreground">
-                  Connected to the primary calendar
+                  {googleCalendarConnection.timeZone
+                    ? `Primary calendar · ${googleCalendarConnection.timeZone}`
+                    : "Reconnect Google Calendar to detect its time zone"}
                 </p>
               </div>
               <Button

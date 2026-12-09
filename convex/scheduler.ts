@@ -243,3 +243,17 @@ export const updateGoogleCalendarEventId = internalMutation({
     });
   },
 });
+
+export const cancelForOwner = internalMutation({
+  args: {
+    ownerId: v.id("users"),
+    appointmentId: v.id("appointments"),
+  },
+  handler: async (ctx, args) => {
+    const appointment = await ctx.db.get(args.appointmentId);
+    if (!appointment || appointment.ownerId !== args.ownerId) {
+      throw new Error("Appointment not found");
+    }
+    await ctx.db.patch(args.appointmentId, { status: "cancelled" });
+  },
+});

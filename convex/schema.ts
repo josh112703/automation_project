@@ -22,6 +22,12 @@ export default defineSchema({
     .index("by_timestamp", ["timestamp"])
     .index("by_sender", ["sender"])
     .index("by_owner_timestamp", ["ownerId", "timestamp"])
+    .index("by_owner_platform_sender_timestamp", [
+      "ownerId",
+      "platform",
+      "sender",
+      "timestamp",
+    ])
     .index("by_provider_message_key", ["providerMessageKey"]),
 
   templates: defineTable({
@@ -101,6 +107,7 @@ export default defineSchema({
     ownerId: v.id("users"),
     email: v.string(),
     calendarId: v.string(),
+    timeZone: v.optional(v.string()),
     encryptedRefreshToken: v.string(),
     refreshTokenIv: v.string(),
     refreshTokenAuthTag: v.string(),

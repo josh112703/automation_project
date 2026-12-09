@@ -10,6 +10,21 @@ approving access. Facebook Page connection also includes any eligible linked
 Instagram Business account. App users never enter the app's client secrets or
 encryption keys.
 
+## Business Onboarding
+
+After the app administrator has completed the one-time setup, each business:
+
+1. Creates an account in the app.
+2. Connects its Google Calendar.
+3. Adds message templates and adjusts its operating hours or appointment
+   duration if needed.
+4. Connects a Facebook Page if it wants the app to reply to Messenger or its
+   linked Instagram Business account.
+
+The external integration token is optional and is only for a separate chatbot
+or messaging platform that calls the app API. It is not needed for the direct
+Facebook/Instagram connection.
+
 ## Environment Variables
 
 Create a `.env.local` file in the project root:
@@ -28,13 +43,14 @@ GOOGLE_TOKEN_ENCRYPTION_KEY=your_base64_encoded_32_byte_key
 META_APP_ID=your_meta_app_id
 META_APP_SECRET=your_meta_app_secret
 META_REDIRECT_URI=http://localhost:3000/api/facebook/callback
-META_GRAPH_API_VERSION=vNN.N
+META_GRAPH_API_VERSION=replace_with_supported_version
 META_TOKEN_ENCRYPTION_KEY=your_base64_encoded_32_byte_key
 ```
 
-`META_GRAPH_API_VERSION` must be a Graph API version currently supported by
-Meta. `META_TOKEN_ENCRYPTION_KEY` is a server-only AES-256 key; generate a
-different key for each environment:
+Do not copy the `META_GRAPH_API_VERSION` placeholder literally. Replace it
+with a Graph API version currently supported by Meta; the app uses this version
+for OAuth and messaging requests. `META_TOKEN_ENCRYPTION_KEY` is a server-only
+AES-256 key; generate a different key for each environment:
 
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
@@ -98,7 +114,8 @@ complies with your privacy requirements. See
    The app uses the account's primary calendar for availability and appointment
    events.
 
-The app requests event management for owned calendars and free/busy access.
+The app requests event management for owned calendars, free/busy access, and
+read-only calendar-list access to detect the calendar's time zone automatically.
 Google may require OAuth app verification before accounts outside the test-user
 list can authorize it.
 

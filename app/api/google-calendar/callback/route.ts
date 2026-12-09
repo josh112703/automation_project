@@ -50,9 +50,16 @@ export async function GET(request: NextRequest) {
     }
     oauth.setCredentials(tokens);
     const profile = await google.oauth2({ version: "v2", auth: oauth }).userinfo.get();
+    const calendarList = await google
+      .calendar({ version: "v3", auth: oauth })
+      .calendarList.get({ calendarId: "primary" });
     const email = profile.data.email;
+    const timeZone = calendarList.data.timeZone;
     if (!email) {
       throw new GoogleOAuthError("Google did not return the account email.");
+    }
+    if (!timeZone) {
+      throw new GoogleOAuthError("Google did not return the calendar time zone.");
     }
 
     const refreshToken = tokens.refresh_token
@@ -62,6 +69,7 @@ export async function GET(request: NextRequest) {
     await client.mutation(api.googleCalendarAuth.completeConnection, {
       state,
       email,
+      timeZone,
       refreshToken,
     });
     return redirectToSettings(request, "connected");

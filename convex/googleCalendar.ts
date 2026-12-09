@@ -27,12 +27,65 @@ function decryptGoogleRefreshToken(connection: Doc<"googleCalendarConnections">)
   ]).toString("utf8");
 }
 
+function addCalendarDays(date: string, days: number) {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days))
+    .toISOString()
+    .slice(0, 10);
+}
+
+function localCalendarTimeToUtc(date: string, time: string, timeZone: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = time.split(":").map(Number);
+  const requestedAsUtc = Date.UTC(year, month - 1, day, hour, minute);
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  let candidate = requestedAsUtc;
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const parts = formatter.formatToParts(new Date(candidate));
+    const values = Object.fromEntries(
+      parts
+        .filter((part) => part.type !== "literal")
+        .map((part) => [part.type, Number(part.value)])
+    );
+    const representedAsUtc = Date.UTC(
+      values.year,
+      values.month - 1,
+      values.day,
+      values.hour,
+      values.minute,
+      values.second
+    );
+    const adjustment = requestedAsUtc - representedAsUtc;
+    if (adjustment === 0) {
+      return new Date(candidate);
+    }
+    candidate += adjustment;
+  }
+
+  throw new Error(`The requested local time does not exist in ${timeZone}`);
+}
+
 async function getCalendarContext(ctx: ActionCtx, ownerId: Doc<"users">["_id"]) {
   const [connection, settings] = await Promise.all([
     ctx.runQuery(internal.googleCalendarAuth.getForOwner, { ownerId }),
     ctx.runQuery(internal.settings.getForOwner, { ownerId }),
   ]);
   if (connection) {
+    if (!connection.timeZone) {
+      throw new Error(
+        "Calendar time zone is missing. Disconnect and reconnect Google Calendar."
+      );
+    }
     const clientId = env.GOOGLE_OAUTH_CLIENT_ID;
     const clientSecret = env.GOOGLE_OAUTH_CLIENT_SECRET;
     if (!clientId || !clientSecret) {
@@ -44,6 +97,7 @@ async function getCalendarContext(ctx: ActionCtx, ownerId: Doc<"users">["_id"]) 
     return {
       calendar: google.calendar({ version: "v3", auth }),
       calendarId: connection.calendarId,
+      timeZone: connection.timeZone,
     };
   }
 
@@ -62,6 +116,7 @@ async function getCalendarContext(ctx: ActionCtx, ownerId: Doc<"users">["_id"]) 
   return {
     calendar: google.calendar({ version: "v3", auth }),
     calendarId: settings.googleCalendarId,
+    timeZone: "UTC",
   };
 }
 
@@ -97,9 +152,16 @@ export const checkAvailability = internalAction({
     date: v.string(),
   },
   handler: async (ctx, args): Promise<Array<{ start: string; end: string }>> => {
-    const { calendar, calendarId } = await getCalendarContext(ctx, args.ownerId);
-    const startOfDay = new Date(`${args.date}T00:00:00.000Z`);
-    const endOfDay = new Date(`${args.date}T23:59:59.999Z`);
+    const { calendar, calendarId, timeZone } = await getCalendarContext(
+      ctx,
+      args.ownerId
+    );
+    const startOfDay = localCalendarTimeToUtc(args.date, "00:00", timeZone);
+    const endOfDay = localCalendarTimeToUtc(
+      addCalendarDays(args.date, 1),
+      "00:00",
+      timeZone
+    );
     const response = await calendar.freebusy.query({
       requestBody: {
         timeMin: startOfDay.toISOString(),
@@ -119,20 +181,24 @@ export const createEvent = internalAction({
     ownerId: v.id("users"),
     title: v.string(),
     description: v.string(),
-    start: v.string(),
-    end: v.string(),
-    attendees: v.optional(v.array(v.string())),
+    date: v.string(),
+    time: v.string(),
+    durationMinutes: v.number(),
   },
   handler: async (ctx, args): Promise<string> => {
-    const { calendar, calendarId } = await getCalendarContext(ctx, args.ownerId);
+    const { calendar, calendarId, timeZone } = await getCalendarContext(
+      ctx,
+      args.ownerId
+    );
+    const start = localCalendarTimeToUtc(args.date, args.time, timeZone);
+    const end = new Date(start.getTime() + args.durationMinutes * 60_000);
     const event = await calendar.events.insert({
       calendarId,
       requestBody: {
         summary: args.title,
         description: args.description,
-        start: { dateTime: args.start },
-        end: { dateTime: args.end },
-        attendees: args.attendees?.map((email) => ({ email })),
+        start: { dateTime: start.toISOString() },
+        end: { dateTime: end.toISOString() },
       },
     });
     if (!event.data.id) {
@@ -206,13 +272,14 @@ export const getAvailableSlots = internalAction({
       return localSlots;
     }
 
+    const timeZone = connection?.timeZone ?? "UTC";
     const busySlots: Array<{ start: string; end: string }> = await ctx.runAction(
       internal.googleCalendar.checkAvailability,
       args
     );
     const durationMs = (settings?.slotDurationMinutes ?? 30) * 60_000;
     return localSlots.filter((timeSlot) => {
-      const start = new Date(`${args.date}T${timeSlot}:00`);
+      const start = localCalendarTimeToUtc(args.date, timeSlot, timeZone);
       const end = new Date(start.getTime() + durationMs);
       return !busySlots.some(
         (busy) => start < new Date(busy.end) && end > new Date(busy.start)

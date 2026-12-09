@@ -112,11 +112,26 @@ export const releaseProviderMessage = internalMutation({
 });
 
 export const listForOwner = internalQuery({
-  args: { ownerId: v.id("users"), limit: v.optional(v.number()) },
+  args: {
+    ownerId: v.id("users"),
+    sender: v.string(),
+    platform: v.union(
+      v.literal("web"),
+      v.literal("whatsapp"),
+      v.literal("messenger"),
+      v.literal("instagram")
+    ),
+    limit: v.optional(v.number()),
+  },
   handler: async (ctx, args) => {
     return await ctx.db
       .query("messages")
-      .withIndex("by_owner_timestamp", (q) => q.eq("ownerId", args.ownerId))
+      .withIndex("by_owner_platform_sender_timestamp", (q) =>
+        q
+          .eq("ownerId", args.ownerId)
+          .eq("platform", args.platform)
+          .eq("sender", args.sender)
+      )
       .order("desc")
       .take(args.limit ?? 50);
   },
