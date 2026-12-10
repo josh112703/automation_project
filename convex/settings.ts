@@ -10,10 +10,17 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
+import {
+  DEFAULT_BUSINESS_INFO,
+  DEFAULT_SYSTEM_INSTRUCTION,
+} from "./aiSettingsDefaults";
+
+const MAX_BUSINESS_INFO_LENGTH = 5000;
 
 const defaultSettings = {
-  systemInstruction:
-    "You are a helpful AI assistant for an automated messaging and appointment scheduling system. Be polite, professional, and helpful.",
+  systemInstruction: DEFAULT_SYSTEM_INSTRUCTION,
+  businessInfo: DEFAULT_BUSINESS_INFO,
+  businessInfoConfigured: false,
   operatingHours: "09:00-17:00",
   slotDurationMinutes: 30,
 };
@@ -91,14 +98,25 @@ export const findOwnerByGoogleWebhookSecret = internalQuery({
 export const upsert = mutation({
   args: {
     systemInstruction: v.string(),
+    businessInfo: v.optional(v.string()),
     operatingHours: v.string(),
     slotDurationMinutes: v.number(),
     googleWebhookSecret: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
+    const businessInfo = args.businessInfo?.trim();
+    if (businessInfo && businessInfo.length > MAX_BUSINESS_INFO_LENGTH) {
+      throw new Error(
+        `Business information must be ${MAX_BUSINESS_INFO_LENGTH} characters or fewer`
+      );
+    }
+
     const patch = {
       systemInstruction: args.systemInstruction,
+      ...(businessInfo === undefined
+        ? {}
+        : { businessInfo, businessInfoConfigured: true }),
       operatingHours: args.operatingHours,
       slotDurationMinutes: args.slotDurationMinutes,
       googleWebhookSecret: args.googleWebhookSecret?.trim() || undefined,
@@ -108,7 +126,11 @@ export const upsert = mutation({
       await ctx.db.patch(existing._id, patch);
       return existing._id;
     }
-    return await ctx.db.insert("settings", { ...patch, ownerId });
+    return await ctx.db.insert("settings", {
+      ...defaultSettings,
+      ...patch,
+      ownerId,
+    });
   },
 });
 

@@ -12,6 +12,11 @@ import { AlertCircle, CheckCircle2, MessageSquare, Save, Settings } from "lucide
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import { PageLoading } from "@/components/page-status";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
+import {
+  DEFAULT_BUSINESS_INFO,
+  DEFAULT_SYSTEM_INSTRUCTION,
+  LEGACY_DEFAULT_SYSTEM_INSTRUCTION,
+} from "../../convex/aiSettingsDefaults";
 
 export default function SettingsPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
@@ -40,6 +45,7 @@ export default function SettingsPage() {
   const claimLegacyData = useMutation(api.settings.claimLegacyData);
   const [draft, setDraft] = useState<{
     systemInstruction?: string;
+    businessInfo?: string;
     operatingHours?: string;
     slotDurationMinutes?: string;
     googleWebhookSecret?: string;
@@ -149,7 +155,15 @@ export default function SettingsPage() {
   }
 
   const systemInstruction =
-    draft.systemInstruction ?? settings?.systemInstruction ?? "";
+    draft.systemInstruction ??
+    (settings?.systemInstruction === LEGACY_DEFAULT_SYSTEM_INSTRUCTION
+      ? DEFAULT_SYSTEM_INSTRUCTION
+      : settings?.systemInstruction ?? DEFAULT_SYSTEM_INSTRUCTION);
+  const businessInfo =
+    draft.businessInfo ??
+    (settings?.businessInfoConfigured
+      ? settings.businessInfo ?? ""
+      : settings?.businessInfo?.trim() || DEFAULT_BUSINESS_INFO);
   const operatingHours =
     draft.operatingHours ?? settings?.operatingHours ?? "09:00-17:00";
   const slotDurationInput =
@@ -168,6 +182,7 @@ export default function SettingsPage() {
     try {
       await upsertSettings({
         systemInstruction,
+        businessInfo,
         operatingHours: operatingHours.trim() || "09:00-17:00",
         slotDurationMinutes: parsedDuration,
         googleWebhookSecret: googleWebhookSecret.trim(),
@@ -557,7 +572,25 @@ export default function SettingsPage() {
               rows={6}
             />
             <p className="text-xs text-muted-foreground">
-              This instruction guides the AI&apos;s behavior when responding to messages and handling appointments.
+              Editable starter guidance for the AI&apos;s tone and behavior. You can replace it with your own instructions.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="businessInfo">Business Information &amp; FAQs</Label>
+            <Textarea
+              id="businessInfo"
+              value={businessInfo}
+              onChange={(e) => setDraft({ ...draft, businessInfo: e.target.value })}
+              placeholder="Add details such as your services, prices, location, policies, and answers to common questions..."
+              maxLength={5000}
+              rows={8}
+            />
+            <p className="text-xs text-muted-foreground">
+              This editable starter template uses bracketed placeholders, not
+              real business facts. Replace or remove them; unanswered business
+              questions are marked for review. Maximum 5,000 characters (
+              {businessInfo.length}/5000).
             </p>
           </div>
 

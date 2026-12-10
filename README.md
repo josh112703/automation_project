@@ -146,6 +146,7 @@ automation/
 
 ### Settings
 - `systemInstruction`: AI system prompt
+- `businessInfo`: Account-specific business details and FAQ facts used to answer customer questions (up to 5,000 characters)
 - `operatingHours`: Business hours (HH:MM-HH:MM)
 - `slotDurationMinutes`: Appointment slot duration
 
@@ -186,8 +187,16 @@ should own them claims them in Settings.
 
 Navigate to `/settings` and set up:
 - System instruction for the AI
+- Business information and FAQs, such as services, prices, location, and policies
 - Operating hours
 - Appointment slot duration
+
+The System Instruction and Business Information & FAQs fields include editable
+starter text. Replace the bracketed FAQ placeholders with your real business
+details or remove them. The AI treats unfilled placeholders as unknown; business
+questions it cannot reliably answer are marked for review instead of being
+answered with invented details. Booking requests continue through the existing
+calendar and availability checks.
 
 ### 2. Create Templates
 

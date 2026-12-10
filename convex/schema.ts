@@ -118,6 +118,8 @@ export default defineSchema({
   settings: defineTable({
     ownerId: v.optional(v.id("users")),
     systemInstruction: v.string(),
+    businessInfo: v.optional(v.string()),
+    businessInfoConfigured: v.optional(v.boolean()),
     operatingHours: v.string(),
     slotDurationMinutes: v.number(),
     googleCalendarId: v.optional(v.string()),
