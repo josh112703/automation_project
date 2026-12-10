@@ -1,14 +1,17 @@
 import { v } from "convex/values";
-import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import {
   internalMutation,
   internalQuery,
-  mutation,
   query,
   type QueryCtx,
 } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
+
+function parseTime(value: string) {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
 
 async function availableSlotsForOwner(
   ctx: QueryCtx,
@@ -29,11 +32,6 @@ async function availableSlotsForOwner(
     return [];
   }
 
-  const parseTime = (value: string) => {
-    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
-    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-  };
-
   const startMinutes = parseTime(timeParts[0]);
   const endMinutes = parseTime(timeParts[1]);
   const slotDuration = settings.slotDurationMinutes;
@@ -51,7 +49,7 @@ async function availableSlotsForOwner(
     .withIndex("by_owner_date", (q) =>
       q.eq("ownerId", ownerId).eq("date", date)
     )
-    .collect();
+    .take(200);
   const bookedSlots = new Set(
     existingAppointments
       .filter((appointment) => appointment.status === "scheduled")
@@ -76,34 +74,10 @@ async function availableSlotsForOwner(
   return slots;
 }
 
-export const getAvailableSlots = query({
-  args: { date: v.string() },
-  handler: async (ctx, args): Promise<string[]> => {
-    const ownerId = await requireUserId(ctx);
-    return await availableSlotsForOwner(ctx, ownerId, args.date);
-  },
-});
-
 export const getAvailableSlotsForOwner = internalQuery({
   args: { ownerId: v.id("users"), date: v.string() },
   handler: async (ctx, args) =>
     await availableSlotsForOwner(ctx, args.ownerId, args.date),
-});
-
-export const bookAppointment = mutation({
-  args: {
-    clientName: v.string(),
-    clientContact: v.string(),
-    date: v.string(),
-    timeSlot: v.string(),
-  },
-  handler: async (ctx, args): Promise<Id<"appointments">> => {
-    const ownerId = await requireUserId(ctx);
-    return await ctx.runMutation(
-      internal.scheduler.bookAppointmentForOwner,
-      { ...args, ownerId }
-    );
-  },
 });
 
 export const bookAppointmentForOwner = internalMutation({
@@ -132,10 +106,6 @@ export const bookAppointmentForOwner = internalMutation({
     }
 
     const [startTime, endTime] = settings.operatingHours.split("-");
-    const parseTime = (value: string) => {
-      const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
-      return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-    };
     const startMinutes = parseTime(startTime ?? "");
     const endMinutes = parseTime(endTime ?? "");
     const requestedMinutes = parseTime(args.timeSlot);
@@ -161,7 +131,7 @@ export const bookAppointmentForOwner = internalMutation({
       .withIndex("by_owner_date", (q) =>
         q.eq("ownerId", args.ownerId).eq("date", args.date)
       )
-      .collect();
+      .take(200);
     if (
       existingAppointments.some(
         (appointment) =>
@@ -193,35 +163,6 @@ export const list = query({
       .withIndex("by_owner_date", (q) => q.eq("ownerId", ownerId))
       .order("desc")
       .take(50);
-  },
-});
-
-export const listForOwner = internalQuery({
-  args: { ownerId: v.id("users") },
-  handler: async (ctx, args) =>
-    await ctx.db
-      .query("appointments")
-      .withIndex("by_owner_date", (q) => q.eq("ownerId", args.ownerId))
-      .order("desc")
-      .take(50),
-});
-
-export const updateStatus = mutation({
-  args: {
-    appointmentId: v.id("appointments"),
-    status: v.union(
-      v.literal("scheduled"),
-      v.literal("cancelled"),
-      v.literal("completed")
-    ),
-  },
-  handler: async (ctx, args) => {
-    const ownerId = await requireUserId(ctx);
-    const appointment = await ctx.db.get(args.appointmentId);
-    if (!appointment || appointment.ownerId !== ownerId) {
-      throw new Error("Appointment not found");
-    }
-    await ctx.db.patch(args.appointmentId, { status: args.status });
   },
 });
 

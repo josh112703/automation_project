@@ -6,8 +6,11 @@ import {
   query,
 } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
+import {
+  beginConnectAttempt,
+  hasValidConnectAttempt,
+} from "./lib/connectAttempts";
 
-const connectAttemptLifetimeMs = 10 * 60 * 1000;
 const encryptedRefreshTokenValidator = v.object({
   encryptedRefreshToken: v.string(),
   refreshTokenIv: v.string(),
@@ -18,40 +21,13 @@ export const beginConnection = mutation({
   args: { state: v.string() },
   handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(args.state)) {
-      throw new Error("Invalid Google Calendar connection state");
-    }
-
-    const now = Date.now();
-    const attempts = await ctx.db
-      .query("googleCalendarConnectAttempts")
-      .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
-      .take(20);
-    let activeAttempts = 0;
-    for (const attempt of attempts) {
-      if (attempt.expiresAt <= now) {
-        await ctx.db.delete(attempt._id);
-      } else {
-        activeAttempts++;
-      }
-    }
-    if (activeAttempts >= 5) {
-      throw new Error("Too many pending Google Calendar connection attempts");
-    }
-
-    const existing = await ctx.db
-      .query("googleCalendarConnectAttempts")
-      .withIndex("by_state", (q) => q.eq("state", args.state))
-      .unique();
-    if (existing) {
-      throw new Error("Google Calendar connection state has already been used");
-    }
-
-    await ctx.db.insert("googleCalendarConnectAttempts", {
+    await beginConnectAttempt(
+      ctx,
+      "googleCalendarConnectAttempts",
       ownerId,
-      state: args.state,
-      expiresAt: now + connectAttemptLifetimeMs,
-    });
+      args.state,
+      "Google Calendar"
+    );
   },
 });
 
@@ -59,14 +35,11 @@ export const validateConnectionAttempt = query({
   args: { state: v.string() },
   handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
-    const attempt = await ctx.db
-      .query("googleCalendarConnectAttempts")
-      .withIndex("by_state", (q) => q.eq("state", args.state))
-      .unique();
-    return Boolean(
-      attempt &&
-        attempt.ownerId === ownerId &&
-        attempt.expiresAt > Date.now()
+    return await hasValidConnectAttempt(
+      ctx,
+      "googleCalendarConnectAttempts",
+      ownerId,
+      args.state
     );
   },
 });

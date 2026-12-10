@@ -208,34 +208,6 @@ export const createEvent = internalAction({
   },
 });
 
-export const updateEvent = internalAction({
-  args: {
-    ownerId: v.id("users"),
-    eventId: v.string(),
-    title: v.optional(v.string()),
-    description: v.optional(v.string()),
-    start: v.optional(v.string()),
-    end: v.optional(v.string()),
-  },
-  handler: async (ctx, args): Promise<{ id: string | null; summary: string | null }> => {
-    const { calendar, calendarId } = await getCalendarContext(ctx, args.ownerId);
-    const event = await calendar.events.update({
-      calendarId,
-      eventId: args.eventId,
-      requestBody: {
-        ...(args.title !== undefined && { summary: args.title }),
-        ...(args.description !== undefined && { description: args.description }),
-        ...(args.start !== undefined && { start: { dateTime: args.start } }),
-        ...(args.end !== undefined && { end: { dateTime: args.end } }),
-      },
-    });
-    return {
-      id: event.data.id ?? null,
-      summary: event.data.summary ?? null,
-    };
-  },
-});
-
 export const deleteEvent = internalAction({
   args: {
     ownerId: v.id("users"),

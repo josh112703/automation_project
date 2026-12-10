@@ -37,12 +37,12 @@ export default function SettingsPage() {
     isAuthenticated ? {} : "skip"
   );
   const claimLegacyData = useMutation(api.settings.claimLegacyData);
-  const [formData, setFormData] = useState({
-    systemInstruction: "",
-    operatingHours: "09:00-17:00",
-    slotDurationMinutes: 30,
-    googleWebhookSecret: "",
-  });
+  const [draft, setDraft] = useState<{
+    systemInstruction?: string;
+    operatingHours?: string;
+    slotDurationMinutes?: string;
+    googleWebhookSecret?: string;
+  }>({});
   const [isSaving, setIsSaving] = useState(false);
   const [integrationToken, setIntegrationToken] = useState("");
   const [isGeneratingToken, setIsGeneratingToken] = useState(false);
@@ -109,16 +109,31 @@ export default function SettingsPage() {
     return null;
   }
 
+  const systemInstruction =
+    draft.systemInstruction ?? settings?.systemInstruction ?? "";
+  const operatingHours =
+    draft.operatingHours ?? settings?.operatingHours ?? "09:00-17:00";
+  const slotDurationInput =
+    draft.slotDurationMinutes ?? String(settings?.slotDurationMinutes ?? 30);
+  const googleWebhookSecret =
+    draft.googleWebhookSecret ?? settings?.googleWebhookSecret ?? "";
+
   const handleSave = async () => {
+    const parsedDuration = Number.parseInt(slotDurationInput, 10);
+    if (!Number.isFinite(parsedDuration) || parsedDuration <= 0) {
+      alert("Slot duration must be a positive number of minutes.");
+      return;
+    }
+
     setIsSaving(true);
     try {
       await upsertSettings({
-        systemInstruction: formData.systemInstruction || settings?.systemInstruction || "",
-        operatingHours: formData.operatingHours || settings?.operatingHours || "09:00-17:00",
-        slotDurationMinutes: formData.slotDurationMinutes || settings?.slotDurationMinutes || 30,
-        googleWebhookSecret:
-          formData.googleWebhookSecret || settings?.googleWebhookSecret,
+        systemInstruction,
+        operatingHours: operatingHours.trim() || "09:00-17:00",
+        slotDurationMinutes: parsedDuration,
+        googleWebhookSecret: googleWebhookSecret.trim(),
       });
+      setDraft({});
       alert("Settings saved successfully!");
     } catch (error) {
       console.error("Error saving settings:", error);
@@ -444,8 +459,8 @@ export default function SettingsPage() {
             <Label htmlFor="systemInstruction">System Instruction</Label>
             <Textarea
               id="systemInstruction"
-              value={formData.systemInstruction || settings?.systemInstruction || ""}
-              onChange={(e) => setFormData({ ...formData, systemInstruction: e.target.value })}
+              value={systemInstruction}
+              onChange={(e) => setDraft({ ...draft, systemInstruction: e.target.value })}
               placeholder="Enter the system instruction for the AI assistant..."
               rows={6}
               className="mt-2"
@@ -459,8 +474,8 @@ export default function SettingsPage() {
             <Label htmlFor="operatingHours">Operating Hours</Label>
             <Input
               id="operatingHours"
-              value={formData.operatingHours || settings?.operatingHours || "09:00-17:00"}
-              onChange={(e) => setFormData({ ...formData, operatingHours: e.target.value })}
+              value={operatingHours}
+              onChange={(e) => setDraft({ ...draft, operatingHours: e.target.value })}
               placeholder="09:00-17:00"
               className="mt-2"
             />
@@ -474,8 +489,9 @@ export default function SettingsPage() {
             <Input
               id="slotDuration"
               type="number"
-              value={formData.slotDurationMinutes || settings?.slotDurationMinutes || 30}
-              onChange={(e) => setFormData({ ...formData, slotDurationMinutes: parseInt(e.target.value) || 30 })}
+              min={1}
+              value={slotDurationInput}
+              onChange={(e) => setDraft({ ...draft, slotDurationMinutes: e.target.value })}
               placeholder="30"
               className="mt-2"
             />
@@ -539,18 +555,24 @@ export default function SettingsPage() {
           )}
           <div className="space-y-2 border-t pt-4">
             <Label htmlFor="googleWebhookSecret">Google Calendar webhook secret</Label>
-            <Input
-              id="googleWebhookSecret"
-              type="password"
-              value={formData.googleWebhookSecret || settings?.googleWebhookSecret || ""}
-              onChange={(event) =>
-                setFormData({
-                  ...formData,
-                  googleWebhookSecret: event.target.value,
-                })
-              }
-              placeholder="Set only if using Google Calendar push notifications"
-            />
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input
+                id="googleWebhookSecret"
+                type="password"
+                value={googleWebhookSecret}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    googleWebhookSecret: event.target.value,
+                  })
+                }
+                placeholder="Set only if using Google Calendar push notifications"
+              />
+              <Button variant="outline" onClick={handleSave} disabled={isSaving}>
+                <Save className="mr-2 h-4 w-4" />
+                {isSaving ? "Saving..." : "Save Secret"}
+              </Button>
+            </div>
             <p className="text-xs text-muted-foreground">
               Optional. Used only to verify Google Calendar push notifications.
             </p>

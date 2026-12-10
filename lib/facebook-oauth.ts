@@ -2,6 +2,7 @@ import {
   createCipheriv,
   randomBytes,
 } from "node:crypto";
+import { isRecord } from "./utils";
 
 export type FacebookOAuthConfig = {
   appId: string;
@@ -101,10 +102,6 @@ async function graphGet(url: URL): Promise<unknown> {
     );
   }
   return await response.json();
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 async function exchangeForUserAccessToken(

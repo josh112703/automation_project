@@ -9,20 +9,7 @@ export const list = query({
     return await ctx.db
       .query("templates")
       .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
-      .collect();
-  },
-});
-
-export const listActive = query({
-  args: {},
-  handler: async (ctx) => {
-    const ownerId = await requireUserId(ctx);
-    return await ctx.db
-      .query("templates")
-      .withIndex("by_owner_active", (q) =>
-        q.eq("ownerId", ownerId).eq("active", true)
-      )
-      .collect();
+      .take(200);
   },
 });
 
@@ -34,7 +21,7 @@ export const listActiveForOwner = internalQuery({
       .withIndex("by_owner_active", (q) =>
         q.eq("ownerId", args.ownerId).eq("active", true)
       )
-      .collect(),
+      .take(200),
 });
 
 export const create = mutation({

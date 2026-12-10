@@ -1,47 +1,22 @@
 import { v } from "convex/values";
 import { internalQuery, mutation, query } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
-
-const connectAttemptLifetimeMs = 10 * 60 * 1000;
+import {
+  beginConnectAttempt,
+  hasValidConnectAttempt,
+} from "./lib/connectAttempts";
 
 export const beginConnection = mutation({
   args: { state: v.string() },
   handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(args.state)) {
-      throw new Error("Invalid Facebook connection state");
-    }
-
-    const now = Date.now();
-    const attempts = await ctx.db
-      .query("facebookConnectAttempts")
-      .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
-      .take(20);
-    let activeAttempts = 0;
-    for (const attempt of attempts) {
-      if (attempt.expiresAt <= now) {
-        await ctx.db.delete(attempt._id);
-      } else {
-        activeAttempts++;
-      }
-    }
-    if (activeAttempts >= 5) {
-      throw new Error("Too many pending Facebook connection attempts");
-    }
-
-    const existing = await ctx.db
-      .query("facebookConnectAttempts")
-      .withIndex("by_state", (q) => q.eq("state", args.state))
-      .unique();
-    if (existing) {
-      throw new Error("Facebook connection state has already been used");
-    }
-
-    await ctx.db.insert("facebookConnectAttempts", {
+    await beginConnectAttempt(
+      ctx,
+      "facebookConnectAttempts",
       ownerId,
-      state: args.state,
-      expiresAt: now + connectAttemptLifetimeMs,
-    });
+      args.state,
+      "Facebook"
+    );
   },
 });
 
@@ -144,14 +119,11 @@ export const validateConnectionAttempt = query({
   args: { state: v.string() },
   handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
-    const attempt = await ctx.db
-      .query("facebookConnectAttempts")
-      .withIndex("by_state", (q) => q.eq("state", args.state))
-      .unique();
-    return Boolean(
-      attempt &&
-        attempt.ownerId === ownerId &&
-        attempt.expiresAt > Date.now()
+    return await hasValidConnectAttempt(
+      ctx,
+      "facebookConnectAttempts",
+      ownerId,
+      args.state
     );
   },
 });
@@ -163,7 +135,7 @@ export const listConnections = query({
     const connections = await ctx.db
       .query("facebookConnections")
       .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
-      .collect();
+      .take(100);
     return connections.map(
       ({ pageId, pageName, instagramAccountId, instagramUsername, connectedAt }) => ({
         pageId,

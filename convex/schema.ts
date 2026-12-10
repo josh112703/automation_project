@@ -19,8 +19,6 @@ export default defineSchema({
     status: v.union(v.literal("received"), v.literal("replied"), v.literal("flagged")),
     providerMessageKey: v.optional(v.string()),
   })
-    .index("by_timestamp", ["timestamp"])
-    .index("by_sender", ["sender"])
     .index("by_owner_timestamp", ["ownerId", "timestamp"])
     .index("by_owner_platform_sender_timestamp", [
       "ownerId",
@@ -37,8 +35,6 @@ export default defineSchema({
     replyText: v.string(),
     active: v.boolean(),
   })
-    .index("by_active", ["active"])
-    .index("by_trigger", ["triggerKeyword"])
     .index("by_owner", ["ownerId"])
     .index("by_owner_active", ["ownerId", "active"]),
 
@@ -52,8 +48,6 @@ export default defineSchema({
     googleCalendarEventId: v.optional(v.string()),
     syncedWithGoogle: v.optional(v.boolean()),
   })
-    .index("by_date", ["date"])
-    .index("by_status", ["status"])
     .index("by_owner_date", ["ownerId", "date"]),
 
   settings: defineTable({

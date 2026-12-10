@@ -164,7 +164,7 @@ Context:
 - Slot Duration: ${settings.slotDurationMinutes} minutes
 - Current Date: ${today}
 - Active Templates: ${JSON.stringify(templates.map((t: any) => `${t.triggerKeyword}: ${t.replyText}`))}
-- Recent Messages: ${JSON.stringify(recentMessages.filter((m: any) => m._id !== args.messageId).slice(0, 5).map((m: any) => `${m.direction}: ${m.content}`))}
+- Recent Messages: ${JSON.stringify(recentMessages.filter((m: any) => m._id !== args.messageId).slice(0, 5).reverse().map((m: any) => `${m.direction}: ${m.content}`))}
 
 Current Message:
 - Sender: ${args.sender}

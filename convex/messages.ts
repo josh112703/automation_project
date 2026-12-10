@@ -8,11 +8,12 @@ export const list = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args): Promise<Doc<"messages">[]> => {
     const ownerId = await requireUserId(ctx);
+    const limit = Math.min(Math.max(Math.trunc(args.limit ?? 50), 1), 1000);
     const messages = await ctx.db
       .query("messages")
       .withIndex("by_owner_timestamp", (q) => q.eq("ownerId", ownerId))
       .order("desc")
-      .take(args.limit ?? 50);
+      .take(limit);
     return messages;
   },
 });
@@ -59,7 +60,7 @@ export const sendForOwner = internalMutation({
       direction: args.direction,
       timestamp: Date.now(),
       platform: args.platform,
-      status: "received",
+      status: args.direction === "outgoing" ? "replied" : "received",
     });
   },
 });
@@ -134,20 +135,6 @@ export const listForOwner = internalQuery({
       )
       .order("desc")
       .take(args.limit ?? 50);
-  },
-});
-
-export const updateStatus = mutation({
-  args: {
-    messageId: v.id("messages"),
-    status: v.union(v.literal("received"), v.literal("replied"), v.literal("flagged")),
-  },
-  handler: async (ctx, args) => {
-    const ownerId = await requireUserId(ctx);
-    await ctx.runMutation(internal.messages.updateStatusForOwner, {
-      ...args,
-      ownerId,
-    });
   },
 });
 

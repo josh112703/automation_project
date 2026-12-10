@@ -93,19 +93,22 @@ export const upsert = mutation({
     systemInstruction: v.string(),
     operatingHours: v.string(),
     slotDurationMinutes: v.number(),
-    googleCalendarId: v.optional(v.string()),
-    googleServiceAccountEmail: v.optional(v.string()),
-    googlePrivateKey: v.optional(v.string()),
     googleWebhookSecret: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
+    const patch = {
+      systemInstruction: args.systemInstruction,
+      operatingHours: args.operatingHours,
+      slotDurationMinutes: args.slotDurationMinutes,
+      googleWebhookSecret: args.googleWebhookSecret?.trim() || undefined,
+    };
     const existing = await findSettings(ctx, ownerId);
     if (existing) {
-      await ctx.db.patch(existing._id, args);
+      await ctx.db.patch(existing._id, patch);
       return existing._id;
     }
-    return await ctx.db.insert("settings", { ...args, ownerId });
+    return await ctx.db.insert("settings", { ...patch, ownerId });
   },
 });
 

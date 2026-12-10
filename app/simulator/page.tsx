@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Send, Bot, User, Calendar, Clock } from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
+import type { Doc } from "@/convex/_generated/dataModel";
 
 export default function SimulatorPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
@@ -68,15 +69,21 @@ export default function SimulatorPage() {
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
     }
   };
 
-  const today = new Date().toISOString().split("T")[0];
-  const todayAppointments = appointments.filter((a: any) => a.date === today);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+    now.getDate()
+  ).padStart(2, "0")}`;
+  const todayAppointments = appointments.filter(
+    (appointment: Doc<"appointments">) => appointment.date === today
+  );
+  const orderedMessages = [...messages].reverse();
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -121,7 +128,7 @@ export default function SimulatorPage() {
                     id="message"
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
-                    onKeyPress={handleKeyPress}
+                    onKeyDown={handleKeyDown}
                     placeholder="Type your message here..."
                     disabled={isProcessing}
                   />
@@ -134,10 +141,10 @@ export default function SimulatorPage() {
 
               {/* Message History */}
               <div className="border rounded-lg p-4 h-96 overflow-y-auto space-y-4 bg-gray-50">
-                {messages.length === 0 ? (
+                {orderedMessages.length === 0 ? (
                   <p className="text-center text-muted-foreground">No messages yet</p>
                 ) : (
-                  messages.map((message: any) => (
+                  orderedMessages.map((message: Doc<"messages">) => (
                     <div
                       key={message._id}
                       className={`flex ${
@@ -239,7 +246,7 @@ export default function SimulatorPage() {
               <Button
                 variant="outline"
                 className="w-full justify-start text-left"
-                onClick={() => setContent("                I need to schedule for tomorrow at 10:00 AM")}
+                onClick={() => setContent("I need to schedule for tomorrow at 10:00 AM")}
               >
                 Specific time request
               </Button>
