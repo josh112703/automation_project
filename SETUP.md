@@ -59,6 +59,106 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 Never commit `.env.local`, expose these values with a `NEXT_PUBLIC_` prefix, or
 share OAuth secrets or encryption keys.
 
+## Password Reset and Email Verification
+
+Password reset and signup email verification use Resend from the Convex
+deployment. Verify a sender domain in Resend, then configure:
+
+```bash
+npx convex env set RESEND_API_KEY "your_resend_api_key"
+npx convex env set AUTH_EMAIL_FROM "AutoMessage <accounts@your-verified-domain.com>"
+```
+
+The sender address must belong to a domain verified by Resend. These values
+are server-only and should not be added to `.env.local`. Signup requires
+email verification; password reset emails contain a one-time code that expires
+after one hour. If these variables are missing, email authentication actions
+return an explicit configuration error.
+
+Users can update their display name in **Settings > Profile**. The account
+email is read-only; changing it is not supported yet.
+
+## Google Sign-in
+
+Google sign-in is separate from the Google Calendar integration. It uses
+Google OAuth only to authenticate the user and read basic profile information;
+it does not connect or grant access to the user's calendar.
+
+In the Google Cloud project, configure Google Auth Platform and create a
+**Web application** OAuth client. Add the app's frontend origins (for example,
+`http://localhost:3000` and `https://your-app-domain.com`) as authorized
+JavaScript origins. Add each Convex deployment's HTTP Actions URL as an
+authorized redirect URI, followed by `/api/auth/callback/google`. For example:
+
+```text
+https://your-dev-deployment.convex.site/api/auth/callback/google
+https://your-prod-deployment.convex.site/api/auth/callback/google
+```
+
+The callback uses the Convex deployment's `.site` URL, not the Next.js app URL
+or the Google Calendar callback. Find each HTTP Actions URL in the Convex
+dashboard. For an external Google OAuth app in testing mode, add sign-in
+accounts as test users; publish the consent screen before allowing general
+public access. Use separate OAuth clients for development and production where
+practical. You may reuse a Google Cloud OAuth client already used for Calendar
+after adding these Convex callback URLs; sign-in itself still requests only
+basic Google identity information.
+
+Set the client credentials and frontend origin on the matching Convex
+deployments:
+
+```powershell
+# Development
+npx convex env set AUTH_GOOGLE_ID "your-dev-client-id"
+npx convex env set AUTH_GOOGLE_SECRET "your-dev-client-secret"
+npx convex env set SITE_URL "http://localhost:3000"
+
+# Production
+npx convex env set --prod AUTH_GOOGLE_ID "your-prod-client-id"
+npx convex env set --prod AUTH_GOOGLE_SECRET "your-prod-client-secret"
+npx convex env set --prod SITE_URL "https://your-app-domain.com"
+```
+
+Keep the client secrets in Convex; do not put them in `.env.local` or expose
+them with a `NEXT_PUBLIC_` prefix. The app supports Google, Facebook, and
+email/password sign-in. Verified Google accounts can be linked by Convex Auth
+to an existing account with the same verified email address.
+
+## Facebook Sign-in
+
+Facebook sign-in can use the same Meta app and App ID/Secret as the Facebook
+Page integration. Add the Convex callback URL to the Meta app's **Facebook
+Login > Settings > Valid OAuth Redirect URIs** without removing the existing
+Page connection callback:
+
+```text
+https://your-dev-deployment.convex.site/api/auth/callback/facebook
+https://your-prod-deployment.convex.site/api/auth/callback/facebook
+```
+
+These are different callbacks: `/api/auth/callback/facebook` is for signing in
+to AutoMessage, while `/api/facebook/callback` is for connecting a Facebook
+Page. Sign-in requests basic Facebook profile information and email only; it
+does not request the Page or Instagram read/write permissions used by the
+integration. Meta may require app review before people outside the app's roles
+or test users can use Facebook Login.
+
+Set the same Meta App ID and App Secret already used by the Page integration
+as Convex Auth credentials in each deployment:
+
+```powershell
+# Development
+npx convex env set AUTH_FACEBOOK_ID "your-meta-app-id"
+npx convex env set AUTH_FACEBOOK_SECRET "your-meta-app-secret"
+
+# Production
+npx convex env set --prod AUTH_FACEBOOK_ID "your-meta-app-id"
+npx convex env set --prod AUTH_FACEBOOK_SECRET "your-meta-app-secret"
+```
+
+The `SITE_URL` frontend origin must also be set for each deployment; see the
+Google sign-in setup above. Keep the App Secret in Convex, not in browser code.
+
 The Meta webhook uses additional server-side configuration in the Convex
 deployment:
 

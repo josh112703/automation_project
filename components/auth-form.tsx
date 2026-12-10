@@ -23,6 +23,9 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [verificationPending, setVerificationPending] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [notice, setNotice] = useState("");
   const isSignUp = mode === "signUp";
 
   useEffect(() => {
@@ -39,15 +42,28 @@ export function AuthForm({ mode }: AuthFormProps) {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
+    setNotice("");
     setIsSubmitting(true);
 
     try {
-      await signIn("password", {
-        email,
-        password,
-        flow: mode,
-        ...(isSignUp ? { name } : {}),
-      });
+      if (verificationPending) {
+        await signIn("password", {
+          email: email.trim().toLowerCase(),
+          code: verificationCode.trim(),
+          flow: "email-verification",
+        });
+      } else {
+        const result = await signIn("password", {
+          email: email.trim().toLowerCase(),
+          password,
+          flow: mode,
+          ...(isSignUp ? { name: name.trim() } : {}),
+        });
+        if (!result.signingIn) {
+          setVerificationPending(true);
+          setNotice("Check your email for a verification code, then enter it here.");
+        }
+      }
     } catch (authError) {
       console.error("Authentication failed:", authError);
       setError(
@@ -56,6 +72,28 @@ export function AuthForm({ mode }: AuthFormProps) {
           : "Authentication failed. Please try again."
       );
     } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleOAuthSignIn = async (provider: "google" | "facebook") => {
+    setError("");
+    setIsSubmitting(true);
+    const next = new URLSearchParams(window.location.search).get("next");
+    const redirectTo =
+      next && next.startsWith("/") && !next.startsWith("//")
+        ? next
+        : "/dashboard";
+
+    try {
+      await signIn(provider, { redirectTo });
+    } catch (authError) {
+      console.error(`${provider} authentication failed:`, authError);
+      setError(
+        authError instanceof Error
+          ? authError.message
+          : `${provider === "google" ? "Google" : "Facebook"} sign-in failed. Please try again.`
+      );
       setIsSubmitting(false);
     }
   };
@@ -84,7 +122,34 @@ export function AuthForm({ mode }: AuthFormProps) {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-5">
-              {isSignUp && (
+              {!verificationPending && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full h-11"
+                    onClick={() => handleOAuthSignIn("google")}
+                    disabled={isSubmitting || authLoading}
+                  >
+                    Continue with Google
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full h-11"
+                    onClick={() => handleOAuthSignIn("facebook")}
+                    disabled={isSubmitting || authLoading}
+                  >
+                    Continue with Facebook
+                  </Button>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <span className="h-px flex-1 bg-border" />
+                    <span>or continue with email</span>
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
+                </>
+              )}
+              {isSignUp && !verificationPending && (
                 <div className="space-y-2">
                   <Label htmlFor="name">Full Name</Label>
                   <Input
@@ -106,9 +171,21 @@ export function AuthForm({ mode }: AuthFormProps) {
                   onChange={(event) => setEmail(event.target.value)}
                   autoComplete="email"
                   required
+                  readOnly={verificationPending}
                 />
               </div>
-              <div className="space-y-2">
+              {verificationPending ? (
+                <div className="space-y-2">
+                  <Label htmlFor="verificationCode">Email verification code</Label>
+                  <Input
+                    id="verificationCode"
+                    value={verificationCode}
+                    onChange={(event) => setVerificationCode(event.target.value)}
+                    autoComplete="one-time-code"
+                    required
+                  />
+                </div>
+              ) : <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
                 <Input
                   id="password"
@@ -122,7 +199,12 @@ export function AuthForm({ mode }: AuthFormProps) {
                 {isSignUp && (
                   <p className="text-xs text-muted-foreground">Must be at least 8 characters.</p>
                 )}
-              </div>
+              </div>}
+              {notice && (
+                <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+                  {notice}
+                </p>
+              )}
               {error && (
                 <p role="alert" className="text-sm text-destructive">
                   {error}
@@ -135,10 +217,19 @@ export function AuthForm({ mode }: AuthFormProps) {
               >
                 {isSubmitting || authLoading
                   ? "Processing..."
-                  : isSignUp
+                  : verificationPending
+                    ? "Verify email"
+                    : isSignUp
                     ? "Create Account"
                     : "Sign In"}
               </Button>
+              {!isSignUp && !verificationPending && (
+                <p className="text-sm text-center">
+                  <Link href="/forgot-password" className="font-medium text-primary hover:underline">
+                    Forgot password?
+                  </Link>
+                </p>
+              )}
               <p className="text-sm text-center text-muted-foreground">
                 {isSignUp ? "Already have an account? " : "Don't have an account? "}
                 <Link

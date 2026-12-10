@@ -152,6 +152,32 @@ export const disconnect = action({
   },
 });
 
+export const cancelAppointment = action({
+  args: { appointmentId: v.id("appointments") },
+  handler: async (ctx, args) => {
+    const ownerId = await requireUserId(ctx);
+    const appointment = await ctx.runQuery(
+      internal.scheduler.getForOwner,
+      { ownerId, appointmentId: args.appointmentId }
+    );
+    if (!appointment || appointment.status !== "scheduled") {
+      throw new Error("Scheduled appointment not found");
+    }
+
+    if (appointment.googleCalendarEventId) {
+      await ctx.runAction(internal.googleCalendar.deleteEvent, {
+        ownerId,
+        eventId: appointment.googleCalendarEventId,
+      });
+    }
+    await ctx.runMutation(internal.scheduler.cancelForOwner, {
+      ownerId,
+      appointmentId: appointment._id,
+    });
+    return null;
+  },
+});
+
 export const checkAvailability = internalAction({
   args: {
     ownerId: v.id("users"),

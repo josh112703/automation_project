@@ -9,9 +9,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, Send, Bot, User, Calendar, Clock } from "lucide-react";
+import {
+  AlertCircle,
+  Send,
+  Bot,
+  User,
+  Calendar,
+  Clock,
+  RotateCcw,
+  CheckCircle2,
+} from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
-import type { Doc } from "@/convex/_generated/dataModel";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { EmptyState, PageLoading } from "@/components/page-status";
 
 export default function SimulatorPage() {
@@ -26,6 +35,7 @@ export default function SimulatorPage() {
   );
   const sendMessage = useMutation(api.messages.send);
   const processMessage = useAction(api.aiAction.processMessage);
+  const cancelAppointment = useAction(api.googleCalendar.cancelAppointment);
   const [sender, setSender] = useState("customer@example.com");
   const [content, setContent] = useState("");
   const [platform, setPlatform] = useState<
@@ -33,6 +43,63 @@ export default function SimulatorPage() {
   >("web");
   const [isProcessing, setIsProcessing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeTone, setNoticeTone] = useState<"error" | "success">("error");
+  const [cancellingAppointmentId, setCancellingAppointmentId] = useState<Id<"appointments"> | null>(null);
+
+  const applyMockMessengerEvent = () => {
+    setNoticeTone("success");
+    setPlatform("messenger");
+    setSender("mock_messenger_psid");
+    setContent("Hi, do you have anything open tomorrow at 10:00 AM?");
+    setNotice("Messenger test prompt loaded. Sending runs through the simulator, not a live webhook.");
+  };
+
+  const applyMockInstagramEvent = () => {
+    setNoticeTone("success");
+    setPlatform("instagram");
+    setSender("@mock_instagram_user");
+    setContent("hello");
+    setNotice("Instagram test prompt loaded. Sending runs through the simulator, not a live webhook.");
+  };
+
+  const applyMockCalendarEvent = (available: boolean) => {
+    setNoticeTone("success");
+    setPlatform("web");
+    setSender("calendar-test@example.com");
+    setContent("I need to book tomorrow at 10:00 AM");
+    setNotice(
+      available
+        ? "Google Calendar test prompt loaded. Availability is determined by your connected calendar; this does not mock an open slot."
+        : "Google Calendar test prompt loaded. Availability is determined by your connected calendar; this does not mock a conflict."
+    );
+  };
+
+  const resetSimulatorForm = () => {
+    setSender("customer@example.com");
+    setContent("");
+    setPlatform("web");
+    setNotice(null);
+    setNoticeTone("error");
+  };
+
+  const handleCancelAppointment = async (appointmentId: Id<"appointments">) => {
+    if (!window.confirm("Cancel this appointment?")) return;
+    setCancellingAppointmentId(appointmentId);
+    setNotice(null);
+    try {
+      await cancelAppointment({ appointmentId });
+      setNoticeTone("success");
+      setNotice("Appointment cancelled.");
+    } catch (error) {
+      console.error("Could not cancel appointment:", error);
+      setNoticeTone("error");
+      setNotice(
+        error instanceof Error ? error.message : "Could not cancel appointment."
+      );
+    } finally {
+      setCancellingAppointmentId(null);
+    }
+  };
 
   if (isLoading) {
     return <PageLoading label="Loading simulator..." />;
@@ -57,6 +124,7 @@ export default function SimulatorPage() {
 
     setIsProcessing(true);
     setNotice(null);
+    setNoticeTone("error");
     try {
       const messageId = await sendMessage({
         sender: sender.trim(),
@@ -75,6 +143,7 @@ export default function SimulatorPage() {
       setContent("");
     } catch (error) {
       console.error("Error sending message:", error);
+      setNoticeTone("error");
       setNotice(
         error instanceof Error
           ? `Message failed: ${error.message}`
@@ -162,10 +231,19 @@ export default function SimulatorPage() {
                 </Button>
                 {notice && (
                   <p
-                    role="alert"
-                    className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+                    role={noticeTone === "error" ? "alert" : "status"}
+                    aria-live="polite"
+                    className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${
+                      noticeTone === "error"
+                        ? "border-destructive/30 bg-destructive/5 text-destructive"
+                        : "border-border bg-muted/50 text-foreground"
+                    }`}
                   >
-                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    {noticeTone === "error" ? (
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    )}
                     {notice}
                   </p>
                 )}
@@ -242,7 +320,7 @@ export default function SimulatorPage() {
                 />
               ) : (
                 <div className="space-y-2">
-                  {todayAppointments.map((appointment: any) => (
+                  {                  todayAppointments.map((appointment: Doc<"appointments">) => (
                     <div key={appointment._id} className="border rounded p-3">
                       <div className="flex items-center space-x-2 mb-1">
                         <Clock className="h-4 w-4 text-muted-foreground" />
@@ -261,10 +339,72 @@ export default function SimulatorPage() {
                       >
                         {appointment.status}
                       </Badge>
+                      {appointment.status === "scheduled" && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-2 w-full"
+                          disabled={cancellingAppointmentId === appointment._id}
+                          onClick={() => handleCancelAppointment(appointment._id)}
+                        >
+                          {cancellingAppointmentId === appointment._id
+                            ? "Cancelling..."
+                            : "Cancel appointment"}
+                        </Button>
+                      )}
                     </div>
                   ))}
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Provider Test Prompts */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Provider Test Prompts</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Badge variant="secondary" className="mb-1">
+                Simulator prompts only
+              </Badge>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left"
+                onClick={applyMockMessengerEvent}
+              >
+                Messenger message
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left"
+                onClick={applyMockInstagramEvent}
+              >
+                Instagram message
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left"
+                onClick={() => applyMockCalendarEvent(true)}
+              >
+                Google: available slot
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left"
+                onClick={() => applyMockCalendarEvent(false)}
+              >
+                Google: busy slot
+              </Button>
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-left"
+                onClick={resetSimulatorForm}
+              >
+                <RotateCcw className="mr-2 h-4 w-4" />
+                Reset simulator fields
+              </Button>
             </CardContent>
           </Card>
 

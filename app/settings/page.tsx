@@ -17,6 +17,7 @@ export default function SettingsPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
   const authToken = useAuthToken();
   const settings = useQuery(api.settings.get, isAuthenticated ? {} : "skip");
+  const updateProfile = useMutation(api.users.updateProfile);
   const upsertSettings = useMutation(api.settings.upsert);
   const setIntegrationTokenHash = useMutation(api.settings.setIntegrationTokenHash);
   const facebookConnections = useQuery(
@@ -58,6 +59,12 @@ export default function SettingsPage() {
   const [isDisconnectingGoogleCalendar, setIsDisconnectingGoogleCalendar] =
     useState(false);
   const [googleCalendarNotice, setGoogleCalendarNotice] = useState<{
+    message: string;
+    tone: "success" | "error";
+  } | null>(null);
+  const [profileName, setProfileName] = useState<string | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileNotice, setProfileNotice] = useState<{
     message: string;
     tone: "success" | "error";
   } | null>(null);
@@ -157,6 +164,33 @@ export default function SettingsPage() {
     draft.slotDurationMinutes ?? String(settings?.slotDurationMinutes ?? 30);
   const googleWebhookSecret =
     draft.googleWebhookSecret ?? settings?.googleWebhookSecret ?? "";
+  const accountName = profileName ?? user?.name ?? "";
+
+  const handleSaveProfile = async () => {
+    const name = accountName.trim();
+    if (!name || name.length > 100) {
+      setProfileNotice({
+        message: "Name must be between 1 and 100 characters.",
+        tone: "error",
+      });
+      return;
+    }
+    setIsSavingProfile(true);
+    setProfileNotice(null);
+    try {
+      await updateProfile({ name });
+      setProfileName(name);
+      setProfileNotice({ message: "Profile updated.", tone: "success" });
+    } catch (error) {
+      console.error("Could not update profile:", error);
+      setProfileNotice({
+        message: "Could not update your profile. Please try again.",
+        tone: "error",
+      });
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   const handleSave = async () => {
     const parsedDuration = Number.parseInt(slotDurationInput, 10);
@@ -374,6 +408,53 @@ export default function SettingsPage() {
         <Settings className="h-7 w-7" />
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Profile</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="profileName">Name</Label>
+            <Input
+              id="profileName"
+              autoComplete="name"
+              maxLength={100}
+              value={accountName}
+              onChange={(event) => setProfileName(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="profileEmail">Email address</Label>
+            <Input
+              id="profileEmail"
+              type="email"
+              value={user?.email ?? ""}
+              readOnly
+              aria-describedby="email-change-note"
+            />
+            <p id="email-change-note" className="text-xs text-muted-foreground">
+              Email changes require verification and aren’t available here yet.
+            </p>
+          </div>
+          {profileNotice && (
+            <p
+              role={profileNotice.tone === "error" ? "alert" : "status"}
+              aria-live="polite"
+              className={`text-sm ${
+                profileNotice.tone === "error"
+                  ? "text-destructive"
+                  : "text-muted-foreground"
+              }`}
+            >
+              {profileNotice.message}
+            </p>
+          )}
+          <Button onClick={handleSaveProfile} disabled={isSavingProfile}>
+            {isSavingProfile ? "Saving..." : "Save profile"}
+          </Button>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

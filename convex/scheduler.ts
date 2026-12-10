@@ -166,6 +166,17 @@ export const list = query({
   },
 });
 
+export const getForOwner = internalQuery({
+  args: {
+    ownerId: v.id("users"),
+    appointmentId: v.id("appointments"),
+  },
+  handler: async (ctx, args) => {
+    const appointment = await ctx.db.get(args.appointmentId);
+    return appointment?.ownerId === args.ownerId ? appointment : null;
+  },
+});
+
 export const updateGoogleCalendarEventId = internalMutation({
   args: {
     appointmentId: v.id("appointments"),

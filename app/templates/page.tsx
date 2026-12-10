@@ -24,6 +24,11 @@ export default function TemplatesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ message: string; tone: "success" | "error" } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [activeFilter, setActiveFilter] = useState<"all" | "active" | "inactive">("all");
+  const [previewName, setPreviewName] = useState("Alex");
+  const [previewDate, setPreviewDate] = useState("2026-12-11");
+  const [previewTime, setPreviewTime] = useState("10:00 AM");
   const [formData, setFormData] = useState({
     name: "",
     triggerKeyword: "",
@@ -41,6 +46,16 @@ export default function TemplatesPage() {
   if (templates === undefined) {
     return <PageLoading label="Loading templates..." />;
   }
+  const filteredTemplates = templates.filter((template) => {
+    const matchesSearch = `${template.name} ${template.triggerKeyword}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
+    const matchesStatus =
+      activeFilter === "all" ||
+      (activeFilter === "active" && template.active) ||
+      (activeFilter === "inactive" && !template.active);
+    return matchesSearch && matchesStatus;
+  });
 
   const handleCreate = async () => {
     const normalized = {
@@ -144,6 +159,29 @@ export default function TemplatesPage() {
         </p>
       )}
 
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <Input
+          aria-label="Search templates"
+          placeholder="Search by name or trigger keyword"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <div className="flex rounded-md border border-input p-1" role="group" aria-label="Filter templates">
+          {(["all", "active", "inactive"] as const).map((filter) => (
+            <Button
+              key={filter}
+              type="button"
+              size="sm"
+              variant={activeFilter === filter ? "secondary" : "ghost"}
+              aria-pressed={activeFilter === filter}
+              onClick={() => setActiveFilter(filter)}
+            >
+              {filter[0].toUpperCase() + filter.slice(1)}
+            </Button>
+          ))}
+        </div>
+      </div>
+
       {/* Create Form */}
       {isCreating && (
         <Card>
@@ -181,6 +219,35 @@ export default function TemplatesPage() {
               <p className="text-xs text-muted-foreground">
                 Use placeholders: {"{Name}"}, {"{Date}"}, {"{Time}"}
               </p>
+              <div className="rounded-md border border-border bg-muted/30 p-3">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Live preview</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <Input
+                    aria-label="Preview name"
+                    value={previewName}
+                    onChange={(event) => setPreviewName(event.target.value)}
+                    placeholder="Name"
+                  />
+                  <Input
+                    aria-label="Preview date"
+                    value={previewDate}
+                    onChange={(event) => setPreviewDate(event.target.value)}
+                    placeholder="Date"
+                  />
+                  <Input
+                    aria-label="Preview time"
+                    value={previewTime}
+                    onChange={(event) => setPreviewTime(event.target.value)}
+                    placeholder="Time"
+                  />
+                </div>
+                <p className="mt-2 whitespace-pre-wrap text-sm">
+                  {formData.replyText
+                    .replace(/\{Name\}/gi, previewName || "Name")
+                    .replace(/\{Date\}/gi, previewDate || "Date")
+                    .replace(/\{Time\}/gi, previewTime || "Time") || "Your reply preview will appear here."}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2 pt-1">
               <input
@@ -211,8 +278,13 @@ export default function TemplatesPage() {
             title="No templates yet"
             description="Create a template to send a consistent reply when a trigger keyword is matched."
           />
+        ) : filteredTemplates.length === 0 ? (
+          <EmptyState
+            title="No matching templates"
+            description="Try a different search or status filter."
+          />
         ) : (
-          templates.map((template: any) => (
+          filteredTemplates.map((template: any) => (
             <Card key={template._id}>
               <CardContent className="p-6">
                 {editingId === template._id ? (

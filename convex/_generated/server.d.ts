@@ -25,6 +25,11 @@ import type { DataModel } from "./dataModel.js";
  * Typesafe environment variables declared in `convex.config.ts`.
  */
 type Env = {
+  readonly AUTH_EMAIL_FROM: string | undefined;
+  readonly AUTH_FACEBOOK_ID: string | undefined;
+  readonly AUTH_FACEBOOK_SECRET: string | undefined;
+  readonly AUTH_GOOGLE_ID: string | undefined;
+  readonly AUTH_GOOGLE_SECRET: string | undefined;
   readonly GEMINI_API_KEY: string | undefined;
   readonly GOOGLE_OAUTH_CLIENT_ID: string | undefined;
   readonly GOOGLE_OAUTH_CLIENT_SECRET: string | undefined;
@@ -33,6 +38,8 @@ type Env = {
   readonly META_GRAPH_API_VERSION: string | undefined;
   readonly META_TOKEN_ENCRYPTION_KEY: string | undefined;
   readonly META_WEBHOOK_VERIFY_TOKEN: string | undefined;
+  readonly RESEND_API_KEY: string | undefined;
+  readonly SITE_URL: string | undefined;
 };
 
 /**
