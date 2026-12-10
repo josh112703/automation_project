@@ -9,7 +9,6 @@
  */
 
 import type * as aiAction from "../aiAction.js";
-import type * as auth from "../auth.js";
 import type * as facebook from "../facebook.js";
 import type * as googleCalendar from "../googleCalendar.js";
 import type * as googleCalendarAuth from "../googleCalendarAuth.js";
@@ -32,7 +31,6 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   aiAction: typeof aiAction;
-  auth: typeof auth;
   facebook: typeof facebook;
   googleCalendar: typeof googleCalendar;
   googleCalendarAuth: typeof googleCalendarAuth;

@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Settings, MessageSquare, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, FileText, Settings, MessageSquare, LogOut, Menu, User, X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useRouter } from "next/navigation";
+import { signOut } from "firebase/auth";
+import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/templates", label: "Templates", icon: FileText },
   { href: "/simulator", label: "Simulator", icon: MessageSquare },
+  { href: "/profile", label: "Profile", icon: User },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -21,13 +23,17 @@ export function Navigation() {
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const { signOut } = useAuthActions();
-  const user = useQuery(api.users.currentUser);
+  const { auth } = useFirebaseAuth();
+  const { isAuthenticated } = useConvexAuth();
+  const user = useQuery(api.users.currentUser, isAuthenticated ? {} : "skip");
 
   const handleLogout = async () => {
     try {
       setMenuOpen(false);
-      await signOut();
+      if (!auth) {
+        throw new Error("Firebase authentication is unavailable.");
+      }
+      await signOut(auth);
       router.replace("/login");
     } catch (error) {
       console.error("Sign out failed:", error);

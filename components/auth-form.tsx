@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
+import {
+  FacebookAuthProvider,
+  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile as updateFirebaseProfile,
+} from "firebase/auth";
+import { FirebaseError } from "firebase/app";
+import { useConvexAuth } from "convex/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { MessageSquare } from "lucide-react";
@@ -9,6 +20,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/password-input";
+import { useFirebaseAuth } from "@/components/firebase-auth-provider";
+import { getFirebaseAuthErrorMessage } from "@/lib/firebase-auth-errors";
 
 type AuthFormProps = {
   mode: "signIn" | "signUp";
@@ -16,16 +30,21 @@ type AuthFormProps = {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
-  const { signIn } = useAuthActions();
-  const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
+  const {
+    auth,
+    user: firebaseUser,
+    isLoading: firebaseLoading,
+    configurationError,
+  } = useFirebaseAuth();
+  const { isAuthenticated, isLoading: convexAuthLoading } = useConvexAuth();
+  const authLoading = firebaseLoading || convexAuthLoading;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [verificationPending, setVerificationPending] = useState(false);
-  const [verificationCode, setVerificationCode] = useState("");
   const [notice, setNotice] = useState("");
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
   const isSignUp = mode === "signUp";
 
   useEffect(() => {
@@ -46,31 +65,38 @@ export function AuthForm({ mode }: AuthFormProps) {
     setIsSubmitting(true);
 
     try {
-      if (verificationPending) {
-        await signIn("password", {
-          email: email.trim().toLowerCase(),
-          code: verificationCode.trim(),
-          flow: "email-verification",
+      if (!auth) {
+        throw new Error(configurationError ?? "Firebase authentication is unavailable.");
+      }
+
+      const normalizedEmail = email.trim().toLowerCase();
+      if (isSignUp) {
+        const credential = await createUserWithEmailAndPassword(
+          auth,
+          normalizedEmail,
+          password
+        );
+        await updateFirebaseProfile(credential.user, {
+          displayName: name.trim(),
         });
+        await sendEmailVerification(credential.user);
+        await signOut(auth);
+        setPassword("");
+        setNotice("Check your email for a verification link, then sign in.");
       } else {
-        const result = await signIn("password", {
-          email: email.trim().toLowerCase(),
-          password,
-          flow: mode,
-          ...(isSignUp ? { name: name.trim() } : {}),
-        });
-        if (!result.signingIn) {
-          setVerificationPending(true);
-          setNotice("Check your email for a verification code, then enter it here.");
+        const credential = await signInWithEmailAndPassword(
+          auth,
+          normalizedEmail,
+          password
+        );
+        if (credential.user.email && !credential.user.emailVerified) {
+          await signOut(auth);
+          setError("Verify your email address before signing in. Check your inbox for the Firebase verification link.");
         }
       }
     } catch (authError) {
       console.error("Authentication failed:", authError);
-      setError(
-        authError instanceof Error
-          ? authError.message
-          : "Authentication failed. Please try again."
-      );
+      setError(getFirebaseAuthErrorMessage(authError));
     } finally {
       setIsSubmitting(false);
     }
@@ -79,22 +105,69 @@ export function AuthForm({ mode }: AuthFormProps) {
   const handleOAuthSignIn = async (provider: "google" | "facebook") => {
     setError("");
     setIsSubmitting(true);
-    const next = new URLSearchParams(window.location.search).get("next");
-    const redirectTo =
-      next && next.startsWith("/") && !next.startsWith("//")
-        ? next
-        : "/dashboard";
 
     try {
-      await signIn(provider, { redirectTo });
+      if (!auth) {
+        throw new Error(configurationError ?? "Firebase authentication is unavailable.");
+      }
+      const providerInstance =
+        provider === "google"
+          ? new GoogleAuthProvider()
+          : new FacebookAuthProvider();
+      if (provider === "facebook") {
+        providerInstance.addScope("email");
+      }
+      const result = await signInWithPopup(auth, providerInstance);
+      if (result.user.email && !result.user.emailVerified) {
+        await signOut(auth);
+        setError("Verify your email address before continuing.");
+      }
     } catch (authError) {
-      console.error(`${provider} authentication failed:`, authError);
-      setError(
-        authError instanceof Error
-          ? authError.message
-          : `${provider === "google" ? "Google" : "Facebook"} sign-in failed. Please try again.`
-      );
+      if (
+        !(
+          authError instanceof FirebaseError &&
+          authError.code === "auth/popup-closed-by-user"
+        )
+      ) {
+        console.error(`${provider} authentication failed:`, authError);
+      }
+      setError(getFirebaseAuthErrorMessage(authError));
+    } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!auth || !firebaseUser) {
+      setError(configurationError ?? "Sign in to resend the verification email.");
+      return;
+    }
+
+    setIsResendingVerification(true);
+    setError("");
+    setNotice("");
+    try {
+      await sendEmailVerification(firebaseUser);
+      setNotice("A new verification link has been sent to your email.");
+    } catch (verificationError) {
+      console.error("Could not resend Firebase verification email:", verificationError);
+      setError(getFirebaseAuthErrorMessage(verificationError));
+    } finally {
+      setIsResendingVerification(false);
+    }
+  };
+
+  const handleUnverifiedSignOut = async () => {
+    if (!auth) {
+      return;
+    }
+    try {
+      await signOut(auth);
+      setNotice("After verifying your email, sign in again.");
+      setError("");
+    } catch (signOutError) {
+      console.error("Could not sign out unverified account:", signOutError);
+      setError(getFirebaseAuthErrorMessage(signOutError));
     }
   };
 
@@ -122,14 +195,44 @@ export function AuthForm({ mode }: AuthFormProps) {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-5">
-              {!verificationPending && (
+              {firebaseUser?.email && !firebaseUser.emailVerified ? (
+                <div className="space-y-3 rounded-md border border-border p-3">
+                  <p className="text-sm text-muted-foreground">
+                    Verify {firebaseUser.email} before signing in.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={handleResendVerification}
+                    disabled={isResendingVerification || authLoading}
+                  >
+                    {isResendingVerification ? "Sending..." : "Resend verification email"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="w-full"
+                    onClick={handleUnverifiedSignOut}
+                    disabled={authLoading}
+                  >
+                    Sign out
+                  </Button>
+                </div>
+              ) : null}
+              {configurationError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {configurationError}
+                </p>
+              )}
+              {firebaseUser?.email && !firebaseUser.emailVerified ? null : (
                 <>
                   <Button
                     type="button"
                     variant="outline"
                     className="w-full h-11"
                     onClick={() => handleOAuthSignIn("google")}
-                    disabled={isSubmitting || authLoading}
+                    disabled={isSubmitting || authLoading || Boolean(configurationError)}
                   >
                     Continue with Google
                   </Button>
@@ -138,7 +241,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                     variant="outline"
                     className="w-full h-11"
                     onClick={() => handleOAuthSignIn("facebook")}
-                    disabled={isSubmitting || authLoading}
+                    disabled={isSubmitting || authLoading || Boolean(configurationError)}
                   >
                     Continue with Facebook
                   </Button>
@@ -149,7 +252,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   </div>
                 </>
               )}
-              {isSignUp && !verificationPending && (
+              {isSignUp && (
                 <div className="space-y-2">
                   <Label htmlFor="name">Full Name</Label>
                   <Input
@@ -171,25 +274,12 @@ export function AuthForm({ mode }: AuthFormProps) {
                   onChange={(event) => setEmail(event.target.value)}
                   autoComplete="email"
                   required
-                  readOnly={verificationPending}
                 />
               </div>
-              {verificationPending ? (
-                <div className="space-y-2">
-                  <Label htmlFor="verificationCode">Email verification code</Label>
-                  <Input
-                    id="verificationCode"
-                    value={verificationCode}
-                    onChange={(event) => setVerificationCode(event.target.value)}
-                    autoComplete="one-time-code"
-                    required
-                  />
-                </div>
-              ) : <div className="space-y-2">
+              <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input
+                <PasswordInput
                   id="password"
-                  type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete={isSignUp ? "new-password" : "current-password"}
@@ -197,9 +287,11 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                 />
                 {isSignUp && (
-                  <p className="text-xs text-muted-foreground">Must be at least 8 characters.</p>
+                  <p className="text-xs text-muted-foreground">
+                    Must be at least 8 characters.
+                  </p>
                 )}
-              </div>}
+              </div>
               {notice && (
                 <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
                   {notice}
@@ -213,17 +305,17 @@ export function AuthForm({ mode }: AuthFormProps) {
               <Button
                 type="submit"
                 className="w-full h-11 font-medium shadow-sm"
-                disabled={isSubmitting || authLoading}
+                disabled={
+                  isSubmitting || authLoading || Boolean(configurationError)
+                }
               >
                 {isSubmitting || authLoading
                   ? "Processing..."
-                  : verificationPending
-                    ? "Verify email"
-                    : isSignUp
+                  : isSignUp
                     ? "Create Account"
                     : "Sign In"}
               </Button>
-              {!isSignUp && !verificationPending && (
+              {!isSignUp && (
                 <p className="text-sm text-center">
                   <Link href="/forgot-password" className="font-medium text-primary hover:underline">
                     Forgot password?

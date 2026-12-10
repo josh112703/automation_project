@@ -1,9 +1,9 @@
 "use client";
 
 import { ConvexReactClient } from "convex/react";
-import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ReactNode, useEffect, useState } from "react";
 import { PageError, PageLoading } from "@/components/page-status";
+import { FirebaseConvexProvider } from "@/components/firebase-auth-provider";
 
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
   const [convex, setConvex] = useState<ConvexReactClient | null>(null);
@@ -66,5 +66,5 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
     return <PageLoading label="Connecting to backend..." />;
   }
 
-  return <ConvexAuthProvider client={convex}>{children}</ConvexAuthProvider>;
+  return <FirebaseConvexProvider client={convex}>{children}</FirebaseConvexProvider>;
 }

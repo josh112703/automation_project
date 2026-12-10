@@ -1,11 +1,8 @@
 import { httpRouter } from "convex/server";
 import { env, httpAction } from "./_generated/server";
-import { auth } from "./auth";
 import { internal } from "./_generated/api";
 
 const http = httpRouter();
-
-auth.addHttpRoutes(http);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;

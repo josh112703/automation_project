@@ -1,21 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useAuthActions } from "@convex-dev/auth/react";
-import { useRouter } from "next/navigation";
+import { sendPasswordResetEmail } from "firebase/auth";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useFirebaseAuth } from "@/components/firebase-auth-provider";
+import { getFirebaseAuthErrorMessage } from "@/lib/firebase-auth-errors";
 
 export function PasswordResetForm() {
-  const { signIn } = useAuthActions();
-  const router = useRouter();
+  const { auth, configurationError } = useFirebaseAuth();
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [codeRequested, setCodeRequested] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -24,33 +21,18 @@ export function PasswordResetForm() {
     event.preventDefault();
     setError("");
     setNotice("");
-    setIsSubmitting(true);
+    if (!auth) {
+      setError(configurationError ?? "Firebase authentication is unavailable.");
+      return;
+    }
 
+    setIsSubmitting(true);
     try {
-      if (!codeRequested) {
-        await signIn("password", {
-          flow: "reset",
-          email: email.trim().toLowerCase(),
-          redirectTo: `${window.location.origin}/forgot-password`,
-        });
-        setCodeRequested(true);
-        setNotice("If an account exists for that email, a reset code has been sent.");
-      } else {
-        await signIn("password", {
-          flow: "reset-verification",
-          email: email.trim().toLowerCase(),
-          code: code.trim(),
-          newPassword,
-        });
-        router.replace("/dashboard");
-      }
+      await sendPasswordResetEmail(auth, email.trim().toLowerCase());
+      setNotice("If an account exists for that email, a password reset email has been sent.");
     } catch (resetError) {
-      console.error("Password reset failed:", resetError);
-      setError(
-        resetError instanceof Error
-          ? resetError.message
-          : "Password reset failed. Please try again."
-      );
+      console.error("Firebase password reset failed:", resetError);
+      setError(getFirebaseAuthErrorMessage(resetError));
     } finally {
       setIsSubmitting(false);
     }
@@ -60,11 +42,9 @@ export function PasswordResetForm() {
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-muted/20 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>{codeRequested ? "Choose a new password" : "Reset your password"}</CardTitle>
+          <CardTitle>Reset your password</CardTitle>
           <p className="text-sm text-muted-foreground">
-            {codeRequested
-              ? "Enter the code from your email and choose a new password."
-              : "We’ll email you a secure password reset code."}
+            We’ll email you a secure link to choose a new password.
           </p>
         </CardHeader>
         <CardContent>
@@ -77,47 +57,29 @@ export function PasswordResetForm() {
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                readOnly={codeRequested}
                 required
               />
             </div>
-            {codeRequested && (
-              <>
-                <div className="space-y-2">
-                  <Label htmlFor="reset-code">Reset code</Label>
-                  <Input
-                    id="reset-code"
-                    autoComplete="one-time-code"
-                    value={code}
-                    onChange={(event) => setCode(event.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="new-password">New password</Label>
-                  <Input
-                    id="new-password"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    value={newPassword}
-                    onChange={(event) => setNewPassword(event.target.value)}
-                    required
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Must be at least 8 characters.
-                  </p>
-                </div>
-              </>
+            {configurationError && (
+              <p role="alert" className="text-sm text-destructive">
+                {configurationError}
+              </p>
             )}
-            {notice && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{notice}</p>}
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <Button className="w-full" disabled={isSubmitting}>
-              {isSubmitting
-                ? "Processing..."
-                : codeRequested
-                  ? "Reset password"
-                  : "Send reset code"}
+            {notice && (
+              <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+                {notice}
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <Button
+              className="w-full"
+              disabled={isSubmitting || Boolean(configurationError)}
+            >
+              {isSubmitting ? "Sending..." : "Send password reset link"}
             </Button>
             <p className="text-center text-sm text-muted-foreground">
               <Link href="/login" className="font-medium text-primary hover:underline">
