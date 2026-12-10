@@ -229,4 +229,4 @@ Deploy to Vercel or any Node.js hosting platform. Ensure environment variables a
 
 ## License
 
-MIT
+IT Specialist
