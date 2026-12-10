@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageSquare, Calendar, FileText, Activity } from "lucide-react";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
+import { EmptyState, PageError, PageLoading } from "@/components/page-status";
 
 export default function DashboardPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
@@ -23,7 +24,7 @@ export default function DashboardPage() {
   );
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return <PageLoading label="Loading dashboard..." />;
   }
 
   if (!isAuthenticated) {
@@ -32,10 +33,17 @@ export default function DashboardPage() {
 
   if (user === null) {
     return (
-      <div className="container mx-auto p-6">
-        <p role="alert">Your session is active, but your account profile could not be loaded.</p>
-      </div>
+      <PageError
+        title="Account profile unavailable"
+        description="Your session is active, but your account profile could not be loaded. Sign out and try again."
+      />
     );
+  }
+
+  const isLoadingData =
+    messages === undefined || appointments === undefined || templates === undefined;
+  if (isLoadingData) {
+    return <PageLoading label="Loading dashboard data..." />;
   }
 
   const totalMessages = messages?.length ?? 0;
@@ -103,7 +111,10 @@ export default function DashboardPage() {
         </CardHeader>
         <CardContent>
           {recentMessages.length === 0 ? (
-            <p className="text-muted-foreground">No messages yet</p>
+            <EmptyState
+              title="No recent messages"
+              description="Messages from your connected channels and simulator will appear here."
+            />
           ) : (
             <div className="space-y-4">
               {recentMessages.map((message: Doc<"messages">) => (

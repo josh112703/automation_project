@@ -134,11 +134,17 @@ export const disconnect = action({
 
     const clientId = env.GOOGLE_OAUTH_CLIENT_ID;
     const clientSecret = env.GOOGLE_OAUTH_CLIENT_SECRET;
-    if (!clientId || !clientSecret) {
-      throw new Error("Google Calendar OAuth credentials are not configured");
+    if (clientId && clientSecret) {
+      try {
+        const oauth = new google.auth.OAuth2(clientId, clientSecret);
+        await oauth.revokeToken(decryptGoogleRefreshToken(connection));
+      } catch (error) {
+        console.error(
+          "Google Calendar token revocation failed; removing the local connection:",
+          error
+        );
+      }
     }
-    const oauth = new google.auth.OAuth2(clientId, clientSecret);
-    await oauth.revokeToken(decryptGoogleRefreshToken(connection));
     await ctx.runMutation(internal.googleCalendarAuth.deleteForOwner, {
       ownerId,
     });
@@ -192,6 +198,24 @@ export const createEvent = internalAction({
     );
     const start = localCalendarTimeToUtc(args.date, args.time, timeZone);
     const end = new Date(start.getTime() + args.durationMinutes * 60_000);
+    const busyResponse = await calendar.freebusy.query({
+      requestBody: {
+        timeMin: start.toISOString(),
+        timeMax: end.toISOString(),
+        items: [{ id: calendarId }],
+      },
+    });
+    const busySlots = busyResponse.data.calendars?.[calendarId]?.busy ?? [];
+    const hasConflict = busySlots.some(
+      (slot) =>
+        slot.start &&
+        slot.end &&
+        start < new Date(slot.end) &&
+        end > new Date(slot.start)
+    );
+    if (hasConflict) {
+      throw new Error("The requested time is no longer available");
+    }
     const event = await calendar.events.insert({
       calendarId,
       requestBody: {

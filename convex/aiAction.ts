@@ -143,6 +143,44 @@ export const processMessageForOwner = internalAction({
       }
     );
 
+    const normalizedContent = args.content.trim().toLowerCase();
+    const matchedTemplate = templates
+      .filter((template: any) => template.triggerKeyword.trim())
+      .sort(
+        (left: any, right: any) =>
+          right.triggerKeyword.length - left.triggerKeyword.length
+      )
+      .find((template: any) =>
+        normalizedContent.includes(template.triggerKeyword.trim().toLowerCase())
+      );
+
+    if (matchedTemplate) {
+      const name =
+        args.sender.includes("@")
+          ? args.sender.split("@")[0].replace(/[._-]+/g, " ").trim()
+          : args.sender;
+      const responseText = matchedTemplate.replyText
+        .replace(/\{Name\}/gi, name || "there")
+        .replace(/\{Date\}/gi, today)
+        .replace(/\{Time\}/gi, "");
+
+      await ctx.runMutation(internal.messages.sendForOwner, {
+        ownerId: args.ownerId,
+        sender: args.sender,
+        content: responseText,
+        direction: "outgoing",
+        platform: args.platform,
+      });
+      if (args.messageId) {
+        await ctx.runMutation(internal.messages.updateStatusForOwner, {
+          ownerId: args.ownerId,
+          messageId: args.messageId,
+          status: "replied",
+        });
+      }
+      return { action: "template", response: responseText };
+    }
+
     // Prepare context for Gemini
     // Call Gemini API
     const apiKey = env.GEMINI_API_KEY;

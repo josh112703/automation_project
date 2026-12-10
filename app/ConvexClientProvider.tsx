@@ -3,6 +3,7 @@
 import { ConvexReactClient } from "convex/react";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ReactNode, useEffect, useState } from "react";
+import { PageError, PageLoading } from "@/components/page-status";
 
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
   const [convex, setConvex] = useState<ConvexReactClient | null>(null);
@@ -50,22 +51,19 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
   if (!convex) {
     if (connectionError) {
       return (
-        <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 p-6">
-          <h1 className="text-2xl font-bold">Backend setup required</h1>
-          <p>
-            This app needs a Convex deployment before sign-in or account
-            creation can work.
-          </p>
-          <p>{connectionError}</p>
-        </main>
+        <PageError
+          title="Backend setup required"
+          description={
+            <>
+              This app needs a Convex deployment before sign-in or account creation can work.
+              <span className="mt-2 block">{connectionError}</span>
+            </>
+          }
+        />
       );
     }
 
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        Connecting to backend...
-      </div>
-    );
+    return <PageLoading label="Connecting to backend..." />;
   }
 
   return <ConvexAuthProvider client={convex}>{children}</ConvexAuthProvider>;

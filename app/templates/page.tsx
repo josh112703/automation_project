@@ -11,15 +11,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, Edit, Save, X } from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
+import type { Id } from "@/convex/_generated/dataModel";
+import { EmptyState, PageLoading } from "@/components/page-status";
 
 export default function TemplatesPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
-  const templates = useQuery(api.templates.list, isAuthenticated ? {} : "skip") || [];
+  const templates = useQuery(api.templates.list, isAuthenticated ? {} : "skip");
   const createTemplate = useMutation(api.templates.create);
   const updateTemplate = useMutation(api.templates.update);
   const removeTemplate = useMutation(api.templates.remove);
   const [isCreating, setIsCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ message: string; tone: "success" | "error" } | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     triggerKeyword: "",
@@ -28,40 +32,81 @@ export default function TemplatesPage() {
   });
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return <PageLoading label="Loading templates..." />;
   }
 
   if (!isAuthenticated || user === null) {
     return null;
   }
+  if (templates === undefined) {
+    return <PageLoading label="Loading templates..." />;
+  }
 
   const handleCreate = async () => {
-    if (!formData.name || !formData.triggerKeyword || !formData.replyText) {
-      alert("Please fill in all fields");
+    const normalized = {
+      name: formData.name.trim(),
+      triggerKeyword: formData.triggerKeyword.trim(),
+      replyText: formData.replyText.trim(),
+      active: formData.active,
+    };
+    if (!normalized.name || !normalized.triggerKeyword || !normalized.replyText) {
+      setNotice({ message: "Name, trigger keyword, and reply text are required.", tone: "error" });
       return;
     }
+    setIsSaving(true);
+    setNotice(null);
     try {
-      await createTemplate(formData);
+      await createTemplate(normalized);
       setFormData({ name: "", triggerKeyword: "", replyText: "", active: true });
       setIsCreating(false);
+      setNotice({ message: "Template created successfully.", tone: "success" });
     } catch (error) {
       console.error("Error creating template:", error);
-      alert("Failed to create template. Check console for details.");
+      setNotice({
+        message: error instanceof Error ? error.message : "Failed to create template.",
+        tone: "error",
+      });
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const handleUpdate = async (id: string) => {
-    await updateTemplate({
-      templateId: id as any,
-      ...formData,
-    });
-    setEditingId(null);
-    setFormData({ name: "", triggerKeyword: "", replyText: "", active: true });
+  const handleUpdate = async (id: Id<"templates">) => {
+    setIsSaving(true);
+    setNotice(null);
+    try {
+      await updateTemplate({
+        templateId: id,
+        name: formData.name.trim(),
+        triggerKeyword: formData.triggerKeyword.trim(),
+        replyText: formData.replyText.trim(),
+        active: formData.active,
+      });
+      setEditingId(null);
+      setFormData({ name: "", triggerKeyword: "", replyText: "", active: true });
+      setNotice({ message: "Template updated successfully.", tone: "success" });
+    } catch (error) {
+      setNotice({
+        message: error instanceof Error ? error.message : "Failed to update template.",
+        tone: "error",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this template?")) {
-      await removeTemplate({ templateId: id as any });
+      setNotice(null);
+      try {
+        await removeTemplate({ templateId: id as Id<"templates"> });
+        setNotice({ message: "Template deleted successfully.", tone: "success" });
+      } catch (error) {
+        setNotice({
+          message: error instanceof Error ? error.message : "Failed to delete template.",
+          tone: "error",
+        });
+      }
     }
   };
 
@@ -84,6 +129,20 @@ export default function TemplatesPage() {
           New Template
         </Button>
       </div>
+
+      {notice && (
+        <p
+          role={notice.tone === "error" ? "alert" : "status"}
+          aria-live="polite"
+          className={`rounded-md border px-3 py-2 text-sm ${
+            notice.tone === "error"
+              ? "border-destructive/30 bg-destructive/5 text-destructive"
+              : "border-border bg-muted/50 text-foreground"
+          }`}
+        >
+          {notice.message}
+        </p>
+      )}
 
       {/* Create Form */}
       {isCreating && (
@@ -134,7 +193,9 @@ export default function TemplatesPage() {
               <Label htmlFor="active">Active</Label>
             </div>
             <div className="flex gap-2 pt-2">
-              <Button onClick={handleCreate}>Create</Button>
+              <Button onClick={handleCreate} disabled={isSaving}>
+                {isSaving ? "Creating..." : "Create"}
+              </Button>
               <Button variant="outline" onClick={() => setIsCreating(false)}>
                 Cancel
               </Button>
@@ -146,11 +207,10 @@ export default function TemplatesPage() {
       {/* Templates List */}
       <div className="grid gap-4">
         {templates.length === 0 ? (
-          <Card>
-            <CardContent className="p-6">
-              <p className="text-center text-muted-foreground">No templates created yet</p>
-            </CardContent>
-          </Card>
+          <EmptyState
+            title="No templates yet"
+            description="Create a template to send a consistent reply when a trigger keyword is matched."
+          />
         ) : (
           templates.map((template: any) => (
             <Card key={template._id}>
@@ -193,9 +253,12 @@ export default function TemplatesPage() {
                       <Label htmlFor={`edit-active-${template._id}`}>Active</Label>
                     </div>
                     <div className="flex gap-2 pt-2">
-                      <Button onClick={() => handleUpdate(template._id)}>
+                      <Button
+                        onClick={() => handleUpdate(template._id)}
+                        disabled={isSaving}
+                      >
                         <Save className="mr-2 h-4 w-4" />
-                        Save
+                        {isSaving ? "Saving..." : "Save"}
                       </Button>
                       <Button variant="outline" onClick={() => setEditingId(null)}>
                         <X className="mr-2 h-4 w-4" />

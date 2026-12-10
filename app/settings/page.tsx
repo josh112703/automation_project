@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { MessageSquare, Save, Settings } from "lucide-react";
+import { AlertCircle, CheckCircle2, MessageSquare, Save, Settings } from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
+import { PageLoading } from "@/components/page-status";
 
 export default function SettingsPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
@@ -49,28 +50,67 @@ export default function SettingsPage() {
   const [isClaimingLegacyData, setIsClaimingLegacyData] = useState(false);
   const [isConnectingFacebook, setIsConnectingFacebook] = useState(false);
   const [disconnectingFacebookPage, setDisconnectingFacebookPage] = useState("");
-  const [facebookNotice, setFacebookNotice] = useState("");
+  const [facebookNotice, setFacebookNotice] = useState<{
+    message: string;
+    tone: "success" | "error";
+  } | null>(null);
   const [isConnectingGoogleCalendar, setIsConnectingGoogleCalendar] = useState(false);
   const [isDisconnectingGoogleCalendar, setIsDisconnectingGoogleCalendar] =
     useState(false);
-  const [googleCalendarNotice, setGoogleCalendarNotice] = useState("");
+  const [googleCalendarNotice, setGoogleCalendarNotice] = useState<{
+    message: string;
+    tone: "success" | "error";
+  } | null>(null);
 
   useEffect(() => {
     const url = new URL(window.location.href);
     const facebookResult = url.searchParams.get("facebook");
     const googleResult = url.searchParams.get("googleCalendar");
-    const facebookNotices: Record<string, string> = {
-      connected: "Facebook Page connection completed.",
-      cancelled: "Facebook Page connection was cancelled.",
-      no_pages: "No eligible Facebook Pages were found. Check Page access and try again.",
-      setup_required: "Facebook connection is not configured. Check the setup instructions.",
-      error: "Facebook Page connection failed. Check the setup and try again.",
+    const facebookNotices: Record<
+      string,
+      { message: string; tone: "success" | "error" }
+    > = {
+      connected: {
+        message: "Facebook Page connection completed.",
+        tone: "success",
+      },
+      cancelled: {
+        message: "Facebook Page connection was cancelled.",
+        tone: "error",
+      },
+      no_pages: {
+        message: "No eligible Facebook Pages were found. Check Page access and try again.",
+        tone: "error",
+      },
+      setup_required: {
+        message: "Facebook connection is not configured. Check the setup instructions.",
+        tone: "error",
+      },
+      error: {
+        message: "Facebook Page connection failed. Check the setup and try again.",
+        tone: "error",
+      },
     };
-    const googleNotices: Record<string, string> = {
-      connected: "Google Calendar connected successfully.",
-      cancelled: "Google Calendar connection was cancelled.",
-      setup_required: "Google Calendar OAuth is not configured. Check the setup instructions.",
-      error: "Google Calendar connection failed. Check the setup and try again.",
+    const googleNotices: Record<
+      string,
+      { message: string; tone: "success" | "error" }
+    > = {
+      connected: {
+        message: "Google Calendar connected successfully.",
+        tone: "success",
+      },
+      cancelled: {
+        message: "Google Calendar connection was cancelled.",
+        tone: "error",
+      },
+      setup_required: {
+        message: "Google Calendar OAuth is not configured. Check the setup instructions.",
+        tone: "error",
+      },
+      error: {
+        message: "Google Calendar connection failed. Check the setup and try again.",
+        tone: "error",
+      },
     };
     if (facebookResult && facebookNotices[facebookResult]) {
       url.searchParams.delete("facebook");
@@ -102,7 +142,7 @@ export default function SettingsPage() {
   }, []);
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return <PageLoading label="Loading settings..." />;
   }
 
   if (!isAuthenticated || user === null) {
@@ -180,7 +220,7 @@ export default function SettingsPage() {
 
   const handleConnectFacebook = async () => {
     setIsConnectingFacebook(true);
-    setFacebookNotice("");
+    setFacebookNotice(null);
     try {
       const state = crypto.randomUUID();
       await beginFacebookConnection({ state });
@@ -192,7 +232,12 @@ export default function SettingsPage() {
         },
         body: JSON.stringify({ state }),
       });
-      const result: unknown = await response.json();
+      let result: unknown;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error("Facebook connection returned an invalid response.");
+      }
       if (
         !response.ok ||
         typeof result !== "object" ||
@@ -206,9 +251,10 @@ export default function SettingsPage() {
           "error" in result &&
           result.error === "setup_required"
         ) {
-          setFacebookNotice(
-            "Facebook connection is not configured. Check the setup instructions."
-          );
+          setFacebookNotice({
+            message: "Facebook connection is not configured. Check the setup instructions.",
+            tone: "error",
+          });
           setIsConnectingFacebook(false);
           return;
         }
@@ -217,19 +263,31 @@ export default function SettingsPage() {
       window.location.assign(result.url);
     } catch (error) {
       console.error("Could not begin Facebook Page connection:", error);
-      setFacebookNotice("Could not start Facebook connection. Please try again.");
+      setFacebookNotice({
+        message: "Could not start Facebook connection. Please try again.",
+        tone: "error",
+      });
       setIsConnectingFacebook(false);
     }
   };
 
   const handleDisconnectFacebookPage = async (pageId: string) => {
+    if (!window.confirm("Disconnect this Facebook Page and its linked Instagram account?")) {
+      return;
+    }
     setDisconnectingFacebookPage(pageId);
     try {
       await disconnectFacebookPage({ pageId });
-      setFacebookNotice("Facebook Page disconnected.");
+      setFacebookNotice({
+        message: "Facebook Page disconnected.",
+        tone: "success",
+      });
     } catch (error) {
       console.error("Could not disconnect Facebook Page:", error);
-      setFacebookNotice("Could not disconnect this Facebook Page. Please try again.");
+      setFacebookNotice({
+        message: "Could not disconnect this Facebook Page. Please try again.",
+        tone: "error",
+      });
     } finally {
       setDisconnectingFacebookPage("");
     }
@@ -237,7 +295,7 @@ export default function SettingsPage() {
 
   const handleConnectGoogleCalendar = async () => {
     setIsConnectingGoogleCalendar(true);
-    setGoogleCalendarNotice("");
+    setGoogleCalendarNotice(null);
     try {
       const state = crypto.randomUUID();
       await beginGoogleCalendarConnection({ state });
@@ -249,7 +307,12 @@ export default function SettingsPage() {
         },
         body: JSON.stringify({ state }),
       });
-      const result: unknown = await response.json();
+      let result: unknown;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error("Google Calendar connection returned an invalid response.");
+      }
       if (
         !response.ok ||
         typeof result !== "object" ||
@@ -263,9 +326,10 @@ export default function SettingsPage() {
           "error" in result &&
           result.error === "setup_required"
         ) {
-          setGoogleCalendarNotice(
-            "Google Calendar OAuth is not configured. Check the setup instructions."
-          );
+          setGoogleCalendarNotice({
+            message: "Google Calendar OAuth is not configured. Check the setup instructions.",
+            tone: "error",
+          });
           setIsConnectingGoogleCalendar(false);
           return;
         }
@@ -274,23 +338,31 @@ export default function SettingsPage() {
       window.location.assign(result.url);
     } catch (error) {
       console.error("Could not begin Google Calendar connection:", error);
-      setGoogleCalendarNotice(
-        "Could not start Google Calendar connection. Please try again."
-      );
+      setGoogleCalendarNotice({
+        message: "Could not start Google Calendar connection. Please try again.",
+        tone: "error",
+      });
       setIsConnectingGoogleCalendar(false);
     }
   };
 
   const handleDisconnectGoogleCalendar = async () => {
+    if (!window.confirm("Disconnect Google Calendar from this account?")) {
+      return;
+    }
     setIsDisconnectingGoogleCalendar(true);
     try {
       await disconnectGoogleCalendar({});
-      setGoogleCalendarNotice("Google Calendar disconnected.");
+      setGoogleCalendarNotice({
+        message: "Google Calendar disconnected.",
+        tone: "success",
+      });
     } catch (error) {
       console.error("Could not disconnect Google Calendar:", error);
-      setGoogleCalendarNotice(
-        "Could not disconnect Google Calendar. Please try again."
-      );
+      setGoogleCalendarNotice({
+        message: "Could not disconnect Google Calendar. Please try again.",
+        tone: "error",
+      });
     } finally {
       setIsDisconnectingGoogleCalendar(false);
     }
@@ -381,8 +453,21 @@ export default function SettingsPage() {
             the app administrator configures those once.
           </p>
           {facebookNotice && (
-            <p role="status" className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground">
-              {facebookNotice}
+            <p
+              role={facebookNotice.tone === "error" ? "alert" : "status"}
+              aria-live="polite"
+              className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${
+                facebookNotice.tone === "error"
+                  ? "border-destructive/30 bg-destructive/5 text-destructive"
+                  : "border-border bg-muted/50 text-foreground"
+              }`}
+            >
+              {facebookNotice.tone === "error" ? (
+                <AlertCircle className="h-4 w-4 shrink-0" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              )}
+              {facebookNotice.message}
             </p>
           )}
           <Button
@@ -519,8 +604,21 @@ export default function SettingsPage() {
             configures those once.
           </p>
           {googleCalendarNotice && (
-            <p role="status" className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground">
-              {googleCalendarNotice}
+            <p
+              role={googleCalendarNotice.tone === "error" ? "alert" : "status"}
+              aria-live="polite"
+              className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${
+                googleCalendarNotice.tone === "error"
+                  ? "border-destructive/30 bg-destructive/5 text-destructive"
+                  : "border-border bg-muted/50 text-foreground"
+              }`}
+            >
+              {googleCalendarNotice.tone === "error" ? (
+                <AlertCircle className="h-4 w-4 shrink-0" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              )}
+              {googleCalendarNotice.message}
             </p>
           )}
           {googleCalendarConnection ? (

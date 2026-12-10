@@ -9,20 +9,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Send, Bot, User, Calendar, Clock } from "lucide-react";
+import { AlertCircle, Send, Bot, User, Calendar, Clock } from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import type { Doc } from "@/convex/_generated/dataModel";
+import { EmptyState, PageLoading } from "@/components/page-status";
 
 export default function SimulatorPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
   const messages = useQuery(
     api.messages.list,
     isAuthenticated ? { limit: 50 } : "skip"
-  ) || [];
+  );
   const appointments = useQuery(
     api.scheduler.list,
     isAuthenticated ? {} : "skip"
-  ) || [];
+  );
   const sendMessage = useMutation(api.messages.send);
   const processMessage = useAction(api.aiAction.processMessage);
   const [sender, setSender] = useState("customer@example.com");
@@ -31,31 +32,42 @@ export default function SimulatorPage() {
     "web" | "whatsapp" | "messenger" | "instagram"
   >("web");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return <PageLoading label="Loading simulator..." />;
   }
 
   if (!isAuthenticated || user === null) {
     return null;
   }
+  if (messages === undefined || appointments === undefined) {
+    return <PageLoading label="Loading simulator data..." />;
+  }
 
   const handleSendMessage = async () => {
-    if (!content.trim()) return;
+    if (!sender.trim()) {
+      setNotice("Enter a sender before sending a message.");
+      return;
+    }
+    if (!content.trim()) {
+      setNotice("Enter a message before sending.");
+      return;
+    }
 
     setIsProcessing(true);
+    setNotice(null);
     try {
-      // Send the message
       const messageId = await sendMessage({
-        sender,
-        content,
+        sender: sender.trim(),
+        content: content.trim(),
         direction: "incoming",
         platform,
       });
 
       await processMessage({
-        sender,
-        content,
+        sender: sender.trim(),
+        content: content.trim(),
         platform,
         messageId,
       });
@@ -63,7 +75,11 @@ export default function SimulatorPage() {
       setContent("");
     } catch (error) {
       console.error("Error sending message:", error);
-      alert("Failed to send message");
+      setNotice(
+        error instanceof Error
+          ? `Message failed: ${error.message}`
+          : "Message failed. Please try again."
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -110,7 +126,14 @@ export default function SimulatorPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="platform">Platform</Label>
-                  <Select value={platform} onValueChange={(value: any) => setPlatform(value)}>
+                  <Select
+                    value={platform}
+                    onValueChange={(value) =>
+                      setPlatform(
+                        value as "web" | "whatsapp" | "messenger" | "instagram"
+                      )
+                    }
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -137,12 +160,24 @@ export default function SimulatorPage() {
                   <Send className="mr-2 h-4 w-4" />
                   {isProcessing ? "Processing..." : "Send Message"}
                 </Button>
+                {notice && (
+                  <p
+                    role="alert"
+                    className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+                  >
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    {notice}
+                  </p>
+                )}
               </div>
 
               {/* Message History */}
               <div className="border border-border rounded-lg p-4 h-96 overflow-y-auto space-y-4 bg-muted/40">
                 {orderedMessages.length === 0 ? (
-                  <p className="text-center text-muted-foreground">No messages yet</p>
+                  <EmptyState
+                    title="No messages in this simulator"
+                    description="Send a test message to preview routing and automated replies."
+                  />
                 ) : (
                   orderedMessages.map((message: Doc<"messages">) => (
                     <div
@@ -201,7 +236,10 @@ export default function SimulatorPage() {
             </CardHeader>
             <CardContent>
               {todayAppointments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No appointments today</p>
+                <EmptyState
+                  title="No appointments today"
+                  description="Scheduled simulator bookings will appear here."
+                />
               ) : (
                 <div className="space-y-2">
                   {todayAppointments.map((appointment: any) => (
