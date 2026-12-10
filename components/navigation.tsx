@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Settings, MessageSquare, LogOut } from "lucide-react";
+import { LayoutDashboard, FileText, Settings, MessageSquare, LogOut, Menu, X } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -19,11 +20,13 @@ const navItems = [
 export function Navigation() {
   const pathname = usePathname();
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
   const { signOut } = useAuthActions();
   const user = useQuery(api.users.currentUser);
 
   const handleLogout = async () => {
     try {
+      setMenuOpen(false);
       await signOut();
       router.replace("/login");
     } catch (error) {
@@ -42,7 +45,22 @@ export function Navigation() {
             </span>
             <span className="font-bold text-lg tracking-tight">AutoMessage</span>
           </Link>
-          <div className="flex items-center gap-1 overflow-x-auto">
+          {user ? (
+            <button
+              type="button"
+              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={menuOpen}
+              aria-controls="primary-navigation"
+              onClick={() => setMenuOpen((open) => !open)}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-background shadow-xs sm:hidden"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          ) : null}
+          <div
+            id="primary-navigation"
+            className={cn("items-center gap-1", user ? "hidden sm:flex" : "flex")}
+          >
             {user ? (
               <>
                 {navItems.map((item) => {
@@ -52,6 +70,8 @@ export function Navigation() {
                     <Link
                       key={item.href}
                       href={item.href}
+                      onClick={() => setMenuOpen(false)}
+                      aria-current={isActive ? "page" : undefined}
                       className={cn(
                         "flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap",
                         isActive
@@ -65,6 +85,7 @@ export function Navigation() {
                   );
                 })}
                 <button
+                  type="button"
                   onClick={handleLogout}
                   className="flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-md text-sm font-medium transition-colors text-muted-foreground hover:bg-accent hover:text-accent-foreground whitespace-nowrap"
                 >
@@ -82,6 +103,39 @@ export function Navigation() {
             ) : null}
           </div>
         </div>
+        {menuOpen && user ? (
+          <div className="grid gap-1 border-t border-border py-2 sm:hidden">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMenuOpen(false)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium",
+                    isActive
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            >
+              <LogOut className="h-4 w-4" />
+              Logout
+            </button>
+          </div>
+        ) : null}
       </div>
     </nav>
   );

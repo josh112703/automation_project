@@ -60,12 +60,12 @@ export function LandingPreview() {
 
   return (
     <div className="rounded-xl border border-border/80 bg-card text-card-foreground shadow-[0_12px_32px_-16px_rgba(0,0,0,0.28)] overflow-hidden ring-1 ring-black/[0.02]">
-      <div className="flex items-center justify-between border-b border-border bg-muted/40 px-4 py-3">
+      <div className="flex flex-col gap-2 border-b border-border bg-muted/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
           <span className="h-2 w-2 rounded-full bg-foreground" />
           <span>routing-preview</span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="grid grid-cols-3 gap-1 sm:flex">
           {(Object.keys(SCENARIOS) as ScenarioKey[]).map((key) => (
             <button
               key={key}
