@@ -17,7 +17,7 @@ type AuthFormProps = {
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const { signIn } = useAuthActions();
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -27,7 +27,12 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace("/dashboard");
+      const next = new URLSearchParams(window.location.search).get("next");
+      const destination =
+        next && next.startsWith("/") && !next.startsWith("//")
+          ? next
+          : "/dashboard";
+      router.replace(destination);
     }
   }, [isAuthenticated, router]);
 
@@ -126,9 +131,9 @@ export function AuthForm({ mode }: AuthFormProps) {
               <Button
                 type="submit"
                 className="w-full h-11 font-medium shadow-sm"
-                disabled={isSubmitting}
+                disabled={isSubmitting || authLoading}
               >
-                {isSubmitting
+                {isSubmitting || authLoading
                   ? "Processing..."
                   : isSignUp
                     ? "Create Account"

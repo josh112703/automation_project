@@ -4,15 +4,11 @@ import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageSquare, Calendar, FileText, Activity } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { useConvexAuth } from "@convex-dev/auth/react";
 import type { Doc } from "@/convex/_generated/dataModel";
+import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
-  const user = useQuery(api.users.currentUser, isAuthenticated ? {} : "skip");
+  const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
   const messages = useQuery(
     api.messages.list,
     isAuthenticated ? { limit: 1000 } : "skip"
@@ -26,13 +22,7 @@ export default function DashboardPage() {
     isAuthenticated ? {} : "skip"
   );
 
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      router.replace("/login");
-    }
-  }, [authLoading, isAuthenticated, router]);
-
-  if (authLoading || (isAuthenticated && user === undefined)) {
+  if (isLoading) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
 
