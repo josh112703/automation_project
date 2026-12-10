@@ -34,13 +34,13 @@ export function Navigation() {
 
   return (
     <nav className="border-b bg-background">
-      <div className="container mx-auto px-6">
-        <div className="flex items-center justify-between h-16">
-          <Link href={user ? "/dashboard" : "/login"} className="flex items-center space-x-2">
-            <MessageSquare className="h-6 w-6" />
-            <span className="font-bold text-xl">AutoMessage</span>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="flex items-center justify-between h-16 gap-4">
+          <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 shrink-0">
+            <MessageSquare className="h-5 w-5" />
+            <span className="font-bold text-lg tracking-tight">AutoMessage</span>
           </Link>
-          <div className="flex items-center space-x-1">
+          <div className="flex items-center gap-1 overflow-x-auto">
             {user ? (
               <>
                 {navItems.map((item) => {
@@ -51,7 +51,7 @@ export function Navigation() {
                       key={item.href}
                       href={item.href}
                       className={cn(
-                        "flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors",
+                        "flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap",
                         isActive
                           ? "bg-primary text-primary-foreground"
                           : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
@@ -64,20 +64,20 @@ export function Navigation() {
                 })}
                 <button
                   onClick={handleLogout}
-                  className="flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  className="flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-md text-sm font-medium transition-colors text-muted-foreground hover:bg-accent hover:text-accent-foreground whitespace-nowrap"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>Logout</span>
                 </button>
               </>
-            ) : (
+            ) : pathname !== "/login" && pathname !== "/signup" ? (
               <Link
                 href="/login"
                 className="flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 <span>Login</span>
               </Link>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

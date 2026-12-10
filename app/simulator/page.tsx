@@ -86,20 +86,20 @@ export default function SimulatorPage() {
   const orderedMessages = [...messages].reverse();
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <h1 className="text-3xl font-bold">Message Simulator</h1>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <h1 className="text-3xl font-bold tracking-tight">Message Simulator</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Chat Simulator */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="lg:col-span-2 space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Chat Simulator</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-5">
               {/* Message Input */}
-              <div className="space-y-3">
-                <div>
+              <div className="space-y-4">
+                <div className="space-y-2">
                   <Label htmlFor="sender">Sender</Label>
                   <Input
                     id="sender"
@@ -108,7 +108,7 @@ export default function SimulatorPage() {
                     placeholder="customer@example.com"
                   />
                 </div>
-                <div>
+                <div className="space-y-2">
                   <Label htmlFor="platform">Platform</Label>
                   <Select value={platform} onValueChange={(value: any) => setPlatform(value)}>
                     <SelectTrigger>
@@ -122,7 +122,7 @@ export default function SimulatorPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div>
+                <div className="space-y-2">
                   <Label htmlFor="message">Message</Label>
                   <Input
                     id="message"
@@ -140,7 +140,7 @@ export default function SimulatorPage() {
               </div>
 
               {/* Message History */}
-              <div className="border rounded-lg p-4 h-96 overflow-y-auto space-y-4 bg-gray-50">
+              <div className="border border-border rounded-lg p-4 h-96 overflow-y-auto space-y-4 bg-muted/40">
                 {orderedMessages.length === 0 ? (
                   <p className="text-center text-muted-foreground">No messages yet</p>
                 ) : (
@@ -154,8 +154,8 @@ export default function SimulatorPage() {
                       <div
                         className={`max-w-[70%] rounded-lg p-3 ${
                           message.direction === "incoming"
-                            ? "bg-white border"
-                            : "bg-blue-500 text-white"
+                            ? "bg-card text-card-foreground border border-border shadow-sm"
+                            : "bg-primary text-primary-foreground shadow-sm"
                         }`}
                       >
                         <div className="flex items-center space-x-2 mb-1">
@@ -165,12 +165,19 @@ export default function SimulatorPage() {
                             <Bot className="h-4 w-4" />
                           )}
                           <span className="text-xs font-medium">{message.sender}</span>
-                          <Badge variant="outline" className="text-xs">
+                          <Badge
+                            variant="outline"
+                            className={`text-xs ${
+                              message.direction === "incoming"
+                                ? ""
+                                : "border-primary-foreground/30 text-primary-foreground"
+                            }`}
+                          >
                             {message.platform}
                           </Badge>
                         </div>
                         <p className="text-sm">{message.content}</p>
-                        <p className="text-xs opacity-70 mt-1">
+                        <p className="text-xs opacity-75 mt-1">
                           {new Date(message.timestamp).toLocaleTimeString()}
                         </p>
                       </div>
@@ -183,7 +190,7 @@ export default function SimulatorPage() {
         </div>
 
         {/* Side Panel */}
-        <div className="space-y-4">
+        <div className="space-y-6">
           {/* Today's Appointments */}
           <Card>
             <CardHeader>

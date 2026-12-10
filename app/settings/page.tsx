@@ -297,17 +297,17 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center space-x-2">
-        <Settings className="h-8 w-8" />
-        <h1 className="text-3xl font-bold">Settings</h1>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <div className="flex items-center gap-3">
+        <Settings className="h-7 w-7" />
+        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Account Data</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5">
           <div className="space-y-2">
             <h3 className="font-medium">Existing shared records</h3>
             {legacyClaimStatus === "not_started" ? (
@@ -340,7 +340,7 @@ export default function SettingsPage() {
             ) : null}
           </div>
 
-          <div className="space-y-2 border-t pt-4">
+          <div className="space-y-2.5 border-t pt-5">
             <h3 className="font-medium">Optional external chatbot integration</h3>
             <p className="text-sm text-muted-foreground">
               Only needed when connecting a separate chatbot or messaging
@@ -381,7 +381,7 @@ export default function SettingsPage() {
             the app administrator configures those once.
           </p>
           {facebookNotice && (
-            <p role="status" className="text-sm text-muted-foreground">
+            <p role="status" className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground">
               {facebookNotice}
             </p>
           )}
@@ -454,8 +454,8 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>AI Configuration</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div>
+        <CardContent className="space-y-5">
+          <div className="space-y-2">
             <Label htmlFor="systemInstruction">System Instruction</Label>
             <Textarea
               id="systemInstruction"
@@ -463,28 +463,26 @@ export default function SettingsPage() {
               onChange={(e) => setDraft({ ...draft, systemInstruction: e.target.value })}
               placeholder="Enter the system instruction for the AI assistant..."
               rows={6}
-              className="mt-2"
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground">
               This instruction guides the AI&apos;s behavior when responding to messages and handling appointments.
             </p>
           </div>
 
-          <div>
+          <div className="space-y-2">
             <Label htmlFor="operatingHours">Operating Hours</Label>
             <Input
               id="operatingHours"
               value={operatingHours}
               onChange={(e) => setDraft({ ...draft, operatingHours: e.target.value })}
               placeholder="09:00-17:00"
-              className="mt-2"
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground">
               Format: HH:MM-HH:MM (24-hour format). Example: 09:00-17:00
             </p>
           </div>
 
-          <div>
+          <div className="space-y-2">
             <Label htmlFor="slotDuration">Slot Duration (minutes)</Label>
             <Input
               id="slotDuration"
@@ -493,17 +491,18 @@ export default function SettingsPage() {
               value={slotDurationInput}
               onChange={(e) => setDraft({ ...draft, slotDurationMinutes: e.target.value })}
               placeholder="30"
-              className="mt-2"
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground">
               Duration of each appointment slot in minutes.
             </p>
           </div>
 
-          <Button onClick={handleSave} disabled={isSaving}>
-            <Save className="mr-2 h-4 w-4" />
-            {isSaving ? "Saving..." : "Save Settings"}
-          </Button>
+          <div className="pt-1">
+            <Button onClick={handleSave} disabled={isSaving}>
+              <Save className="mr-2 h-4 w-4" />
+              {isSaving ? "Saving..." : "Save Settings"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
@@ -520,7 +519,7 @@ export default function SettingsPage() {
             configures those once.
           </p>
           {googleCalendarNotice && (
-            <p role="status" className="text-sm text-muted-foreground">
+            <p role="status" className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-foreground">
               {googleCalendarNotice}
             </p>
           )}
@@ -553,7 +552,7 @@ export default function SettingsPage() {
                 : "Connect Google Calendar"}
             </Button>
           )}
-          <div className="space-y-2 border-t pt-4">
+          <div className="space-y-2.5 border-t pt-5">
             <Label htmlFor="googleWebhookSecret">Google Calendar webhook secret</Label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input

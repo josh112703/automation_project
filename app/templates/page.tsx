@@ -76,9 +76,9 @@ export default function TemplatesPage() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Message Templates</h1>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold tracking-tight">Message Templates</h1>
         <Button onClick={() => setIsCreating(true)}>
           <Plus className="mr-2 h-4 w-4" />
           New Template
@@ -92,7 +92,7 @@ export default function TemplatesPage() {
             <CardTitle>Create New Template</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
+            <div className="space-y-2">
               <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
@@ -101,7 +101,7 @@ export default function TemplatesPage() {
                 placeholder="e.g., Welcome Message"
               />
             </div>
-            <div>
+            <div className="space-y-2">
               <Label htmlFor="trigger">Trigger Keyword</Label>
               <Input
                 id="trigger"
@@ -110,7 +110,7 @@ export default function TemplatesPage() {
                 placeholder="e.g., hello"
               />
             </div>
-            <div>
+            <div className="space-y-2">
               <Label htmlFor="reply">Reply Text</Label>
               <Textarea
                 id="reply"
@@ -119,21 +119,21 @@ export default function TemplatesPage() {
                 placeholder="e.g., Hello {Name}! How can we help you today?"
                 rows={4}
               />
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground">
                 Use placeholders: {"{Name}"}, {"{Date}"}, {"{Time}"}
               </p>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-2 pt-1">
               <input
                 type="checkbox"
                 id="active"
                 checked={formData.active}
                 onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
-                className="rounded"
+                className="rounded border-input accent-primary"
               />
               <Label htmlFor="active">Active</Label>
             </div>
-            <div className="flex space-x-2">
+            <div className="flex gap-2 pt-2">
               <Button onClick={handleCreate}>Create</Button>
               <Button variant="outline" onClick={() => setIsCreating(false)}>
                 Cancel
@@ -157,7 +157,7 @@ export default function TemplatesPage() {
               <CardContent className="p-6">
                 {editingId === template._id ? (
                   <div className="space-y-4">
-                    <div>
+                    <div className="space-y-2">
                       <Label htmlFor={`edit-name-${template._id}`}>Name</Label>
                       <Input
                         id={`edit-name-${template._id}`}
@@ -165,7 +165,7 @@ export default function TemplatesPage() {
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       />
                     </div>
-                    <div>
+                    <div className="space-y-2">
                       <Label htmlFor={`edit-trigger-${template._id}`}>Trigger Keyword</Label>
                       <Input
                         id={`edit-trigger-${template._id}`}
@@ -173,7 +173,7 @@ export default function TemplatesPage() {
                         onChange={(e) => setFormData({ ...formData, triggerKeyword: e.target.value })}
                       />
                     </div>
-                    <div>
+                    <div className="space-y-2">
                       <Label htmlFor={`edit-reply-${template._id}`}>Reply Text</Label>
                       <Textarea
                         id={`edit-reply-${template._id}`}
@@ -182,17 +182,17 @@ export default function TemplatesPage() {
                         rows={4}
                       />
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center gap-2 pt-1">
                       <input
                         type="checkbox"
                         id={`edit-active-${template._id}`}
                         checked={formData.active}
                         onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
-                        className="rounded"
+                        className="rounded border-input accent-primary"
                       />
                       <Label htmlFor={`edit-active-${template._id}`}>Active</Label>
                     </div>
-                    <div className="flex space-x-2">
+                    <div className="flex gap-2 pt-2">
                       <Button onClick={() => handleUpdate(template._id)}>
                         <Save className="mr-2 h-4 w-4" />
                         Save

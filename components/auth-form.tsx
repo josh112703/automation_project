@@ -56,22 +56,22 @@ export function AuthForm({ mode }: AuthFormProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl shadow-lg mb-4">
-            <MessageSquare className="h-8 w-8 text-white" />
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary text-primary-foreground rounded-2xl shadow-lg mb-4">
+            <MessageSquare className="h-8 w-8" />
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">AutoMessage</h1>
-          <p className="text-gray-600 mt-2">Automated messaging &amp; scheduling</p>
+          <h1 className="text-3xl font-bold text-foreground">AutoMessage</h1>
+          <p className="text-muted-foreground mt-2">Automated messaging &amp; scheduling</p>
         </div>
 
-        <Card className="shadow-2xl border-0 bg-white/80 backdrop-blur-sm">
+        <Card className="shadow-xl border border-border bg-card">
           <CardHeader className="space-y-1 pb-6">
-            <CardTitle className="text-2xl font-bold text-center text-gray-900">
+            <CardTitle className="text-2xl font-bold text-center text-card-foreground">
               {isSignUp ? "Create your account" : "Welcome back"}
             </CardTitle>
-            <p className="text-sm text-gray-600 text-center">
+            <p className="text-sm text-muted-foreground text-center">
               {isSignUp
                 ? "Create an account to get started."
                 : "Sign in to access your account."}
@@ -115,17 +115,17 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                 />
                 {isSignUp && (
-                  <p className="text-xs text-gray-500">Must be at least 8 characters.</p>
+                  <p className="text-xs text-muted-foreground">Must be at least 8 characters.</p>
                 )}
               </div>
               {error && (
-                <p role="alert" className="text-sm text-red-600">
+                <p role="alert" className="text-sm text-destructive">
                   {error}
                 </p>
               )}
               <Button
                 type="submit"
-                className="w-full h-11 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium shadow-lg shadow-blue-500/25"
+                className="w-full h-11 font-medium shadow-sm"
                 disabled={isSubmitting}
               >
                 {isSubmitting
@@ -134,11 +134,11 @@ export function AuthForm({ mode }: AuthFormProps) {
                     ? "Create Account"
                     : "Sign In"}
               </Button>
-              <p className="text-sm text-center text-gray-600">
+              <p className="text-sm text-center text-muted-foreground">
                 {isSignUp ? "Already have an account? " : "Don't have an account? "}
                 <Link
                   href={isSignUp ? "/login" : "/signup"}
-                  className="font-medium text-blue-600 hover:text-blue-700"
+                  className="font-medium text-primary hover:underline"
                 >
                   {isSignUp ? "Sign in" : "Create account"}
                 </Link>

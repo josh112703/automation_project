@@ -56,11 +56,11 @@ export default function DashboardPage() {
   const recentMessages = messages?.slice(0, 5) ?? [];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <h1 className="text-3xl font-bold">Dashboard</h1>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Messages</CardTitle>
@@ -100,7 +100,7 @@ export default function DashboardPage() {
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">Active</div>
+            <div className="text-2xl font-bold text-foreground">Active</div>
             <p className="text-xs text-muted-foreground">All systems operational</p>
           </CardContent>
         </Card>
@@ -119,22 +119,22 @@ export default function DashboardPage() {
               {recentMessages.map((message: Doc<"messages">) => (
                 <div
                   key={message._id}
-                  className="flex items-start space-x-4 border-b pb-4 last:border-0"
+                  className="flex items-start gap-4 border-b pb-4 last:border-0 last:pb-0"
                 >
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-2">
+                  <div className="flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{message.sender}</span>
                       <span className="text-xs text-muted-foreground">
                         {new Date(message.timestamp).toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-sm mt-1">{message.content}</p>
-                    <div className="flex items-center space-x-2 mt-2">
+                    <p className="text-sm leading-relaxed">{message.content}</p>
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       <span
-                        className={`text-xs px-2 py-1 rounded ${
+                        className={`text-xs font-medium px-2 py-0.5 rounded-md ${
                           message.direction === "incoming"
-                            ? "bg-blue-100 text-blue-800"
-                            : "bg-green-100 text-green-800"
+                            ? "border border-border bg-background text-foreground"
+                            : "bg-primary text-primary-foreground"
                         }`}
                       >
                         {message.direction}
@@ -143,12 +143,12 @@ export default function DashboardPage() {
                         {message.platform}
                       </span>
                       <span
-                        className={`text-xs px-2 py-1 rounded ${
+                        className={`text-xs font-medium px-2 py-0.5 rounded-md ${
                           message.status === "received"
-                            ? "bg-gray-100 text-gray-800"
+                            ? "bg-secondary text-secondary-foreground"
                             : message.status === "replied"
-                            ? "bg-green-100 text-green-800"
-                            : "bg-red-100 text-red-800"
+                            ? "border border-border bg-background text-foreground"
+                            : "bg-secondary text-foreground border border-border"
                         }`}
                       >
                         {message.status}

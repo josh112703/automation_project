@@ -16,6 +16,7 @@ import type * as googleCalendarAuth from "../googleCalendarAuth.js";
 import type * as http from "../http.js";
 import type * as integrations from "../integrations.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_connectAttempts from "../lib/connectAttempts.js";
 import type * as messages from "../messages.js";
 import type * as metaWebhook from "../metaWebhook.js";
 import type * as scheduler from "../scheduler.js";
@@ -38,6 +39,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   integrations: typeof integrations;
   "lib/auth": typeof lib_auth;
+  "lib/connectAttempts": typeof lib_connectAttempts;
   messages: typeof messages;
   metaWebhook: typeof metaWebhook;
   scheduler: typeof scheduler;
