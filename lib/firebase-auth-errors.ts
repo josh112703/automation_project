@@ -15,6 +15,8 @@ export function getFirebaseAuthErrorMessage(error: unknown) {
       return "Choose a stronger password with at least 8 characters.";
     case "auth/account-exists-with-different-credential":
       return "An account already exists with this email. Sign in using its existing method.";
+    case "auth/unauthorized-domain":
+      return "This app domain is not authorized for Firebase Authentication. Add the current hostname, including the LAN address if used, under Firebase Console > Authentication > Settings > Authorized domains.";
     case "auth/popup-closed-by-user":
       return "Sign-in was canceled.";
     case "auth/popup-blocked":

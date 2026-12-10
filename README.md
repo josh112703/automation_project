@@ -11,6 +11,8 @@ A full-stack automated messaging and appointment scheduling application built wi
 - **Message Simulator**: Test the AI response system with an interactive chat interface
 - **Webhook Integration**: HTTP endpoint for external messaging platforms (WhatsApp, Messenger, Instagram)
 - **Multi-Platform Support**: Web, WhatsApp, Messenger, and Instagram
+- **Firebase Authentication**: Email/password, Google, and Facebook sign-in, with email verification and password recovery
+- **Profile Management**: Update profile details and change an email/password account's password
 - **Facebook Page Connection**: Connect Messenger Pages from Settings using Meta OAuth
 - **Google Calendar OAuth**: Connect a user's primary calendar without service-account credentials
 
@@ -18,6 +20,7 @@ A full-stack automated messaging and appointment scheduling application built wi
 
 - **Frontend**: Next.js (App Router), TypeScript, Tailwind CSS
 - **Backend & Database**: Convex
+- **Authentication**: Firebase Authentication, verified by Convex using Firebase ID tokens
 - **AI Integration**: Google Gemini API
 - **UI Components**: Shadcn UI, Lucide React Icons
 
@@ -26,6 +29,7 @@ A full-stack automated messaging and appointment scheduling application built wi
 - Node.js 18+ installed
 - Google Gemini API key
 - Convex account
+- Firebase project with a registered Web app and enabled sign-in providers
 
 ## Getting Started
 
@@ -41,23 +45,29 @@ Create a `.env.local` file in the root directory:
 
 ```env
 NEXT_PUBLIC_CONVEX_URL=your_convex_deployment_url
+NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_web_api_key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-firebase-project-id
+NEXT_PUBLIC_FIREBASE_APP_ID=your-firebase-web-app-id
 ```
 
-See [SETUP.md](./SETUP.md) for detailed instructions on obtaining these credentials.
-The Gemini API key is set in the Convex deployment because AI processing runs
-there. The same guide includes Meta app configuration and Facebook Page
-connection steps.
+See [SETUP.md](./SETUP.md) for provider setup and the optional Firebase web
+config values. Set `FIREBASE_PROJECT_ID` on the matching Convex deployment; it
+must match `NEXT_PUBLIC_FIREBASE_PROJECT_ID`. The Gemini API key is set in the
+Convex deployment because AI processing runs there. The same guide includes
+Meta app configuration and Facebook Page connection steps.
 
-### 3. Initialize Convex
+### 3. Configure and deploy Convex
 
 ```bash
+npx convex env set FIREBASE_PROJECT_ID "your-firebase-project-id"
 npx convex dev
 ```
 
-This will:
-- Create a Convex project
-- Deploy your schema
-- Provide your Convex deployment URL
+Select or create the Convex dev deployment before setting its environment
+variable. `FIREBASE_PROJECT_ID` must match
+`NEXT_PUBLIC_FIREBASE_PROJECT_ID`; `npx convex dev` then deploys the schema and
+functions.
 
 ### 4. Run the Development Server
 
@@ -66,6 +76,25 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) to view the application.
+For LAN testing, the current Next.js dev allowlist in `next.config.ts` includes
+`10.6.0.39`; update it if your LAN address changes. Add the same hostname or IP
+to Firebase Authentication's **Authorized domains**. These are separate
+settings: the Next.js allowlist enables development HMR, while Firebase's
+allowlist permits authentication.
+
+## Authentication Notes
+
+- Google and Facebook sign-in use Firebase popup authentication. The browser's
+  Cross-Origin-Opener-Policy popup warning can be non-fatal; check the Firebase
+  error code if sign-in does not complete.
+- `auth/popup-closed-by-user` means the popup was closed before authentication
+  finished.
+- `auth/unauthorized-domain` means the current app hostname is missing from the
+  Firebase project's **Authorized domains** list. Adding `localhost` does not
+  authorize a LAN IP address.
+
+See [SETUP.md](./SETUP.md) for Firebase, Convex, Google Calendar, and Meta
+configuration details.
 
 ## Project Structure
 

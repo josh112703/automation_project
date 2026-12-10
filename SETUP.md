@@ -84,8 +84,10 @@ existing credentials.
 2. In Firebase Console, open **Authentication > Sign-in method** and enable
    **Email/Password**, **Google**, and **Facebook**. Set the password policy's
    minimum length to 8 characters.
-3. Add `localhost` and your production app domain to Firebase Authentication's
-   **Authorized domains** list.
+3. In Firebase Console, open **Authentication > Settings > Authorized domains**
+   and add `localhost`, any LAN hostname or IP address used for local testing,
+   and your production app domain. Firebase sign-in rejects hosts that are not
+   on this list.
 4. Configure the Firebase project ID in each Convex deployment. It must match
    `NEXT_PUBLIC_FIREBASE_PROJECT_ID` for that environment:
 
