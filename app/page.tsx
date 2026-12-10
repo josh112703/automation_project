@@ -55,7 +55,7 @@ export default function Home() {
     <div className="bg-background text-foreground">
       {/* Hero */}
       <section className="border-b border-border">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 lg:py-24">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6 space-y-6">
               <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
@@ -102,11 +102,11 @@ export default function Home() {
               Three steps from connecting OAuth accounts to automated scheduling.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {steps.map((step) => (
               <div
                 key={step.number}
-                className="border-t border-border pt-5 space-y-2"
+                className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-2.5"
               >
                 <span className="font-mono text-xs text-primary font-semibold">
                   {step.number}
@@ -134,7 +134,7 @@ export default function Home() {
               Every piece maps directly to your dashboard, templates, and settings.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-border border border-border rounded-xl overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-border border border-border rounded-xl overflow-hidden shadow-sm">
             {capabilities.map((item) => {
               const Icon = item.icon;
               return (

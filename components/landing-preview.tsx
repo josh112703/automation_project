@@ -59,7 +59,7 @@ export function LandingPreview() {
   const scenario = SCENARIOS[active];
 
   return (
-    <div className="rounded-xl border border-border bg-card text-card-foreground shadow-sm overflow-hidden">
+    <div className="rounded-xl border border-border/80 bg-card text-card-foreground shadow-[0_12px_32px_-16px_rgba(0,0,0,0.28)] overflow-hidden ring-1 ring-black/[0.02]">
       <div className="flex items-center justify-between border-b border-border bg-muted/40 px-4 py-3">
         <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
           <span className="h-2 w-2 rounded-full bg-foreground" />
@@ -102,14 +102,14 @@ export function LandingPreview() {
 
         {/* Routing trace */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-          <div className="rounded-md border border-border bg-background px-3 py-2">
+          <div className="rounded-md border border-border bg-background px-3 py-2 shadow-xs">
             <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
               <Sparkles className="h-3.5 w-3.5" />
               <span>Handler</span>
             </div>
             <div className="font-medium text-foreground">{scenario.routeLabel}</div>
           </div>
-          <div className="rounded-md border border-border bg-background px-3 py-2">
+          <div className="rounded-md border border-border bg-background px-3 py-2 shadow-xs">
             <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
               <Calendar className="h-3.5 w-3.5" />
               <span>Calendar</span>
