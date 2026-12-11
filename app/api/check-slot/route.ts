@@ -213,9 +213,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(response, { status: 200 });
   } catch (error) {
     console.error("Check slot API error:", error);
-    const errorResponse: ErrorResponse = {
-      error: error instanceof Error ? error.message : "Internal server error",
-    };
+    const errorResponse: ErrorResponse = { error: "Unable to check availability" };
     return NextResponse.json(errorResponse, { status: 500 });
   }
 }

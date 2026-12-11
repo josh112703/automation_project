@@ -34,42 +34,38 @@ export const receiveMessage = internalAction({
         providerMessageKey,
       }
     );
-    if (received.processed && received.providerReply) {
-      await sendMetaReply(
-        connection,
-        args.channelId,
-        args.senderId,
-        received.providerReply
-      );
+    if (received.processed) {
       return null;
     }
 
-    if (received.shouldProcess) {
+    if (received.shouldProcess || received.shouldSend) {
       try {
-        const aiResponse = await ctx.runAction(
-          internal.aiAction.processMessageForOwner,
-          {
+        let reply = received.providerReply ?? "";
+        if (received.shouldProcess) {
+          const aiResponse = await ctx.runAction(
+            internal.aiAction.processMessageForOwner,
+            {
+              ownerId: connection.ownerId,
+              sender: args.senderId,
+              content: args.content,
+              platform: args.platform,
+              messageId: received.messageId,
+            }
+          );
+          reply = aiResponse.response;
+          await ctx.runMutation(internal.messages.saveProviderReply, {
+            providerMessageKey,
             ownerId: connection.ownerId,
-            sender: args.senderId,
-            content: args.content,
-            platform: args.platform,
-            messageId: received.messageId,
-          }
-        );
-        await ctx.runMutation(internal.messages.saveProviderReply, {
+            response: reply,
+          });
+        }
+        if (reply) {
+          await sendMetaReply(connection, args.channelId, args.senderId, reply);
+        }
+        await ctx.runMutation(internal.messages.markProviderReplyDelivered, {
           providerMessageKey,
           ownerId: connection.ownerId,
-          response: aiResponse.response,
         });
-        if (!aiResponse.response) {
-          return null;
-        }
-        await sendMetaReply(
-          connection,
-          args.channelId,
-          args.senderId,
-          aiResponse.response
-        );
       } catch (error) {
         await ctx.runMutation(
           internal.messages.releaseProviderMessageProcessing,

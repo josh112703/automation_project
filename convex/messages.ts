@@ -94,7 +94,7 @@ export const receiveProviderMessage = internalMutation({
       .unique();
     if (existing) {
       const now = Date.now();
-      const processed = existing.providerReply !== undefined;
+      const processed = existing.providerReplyDelivered === true;
       const currentlyProcessing =
         existing.providerProcessingUntil !== undefined &&
         existing.providerProcessingUntil > now;
@@ -107,7 +107,10 @@ export const receiveProviderMessage = internalMutation({
         messageId: existing._id,
         providerReply: existing.providerReply ?? null,
         processed,
-        shouldProcess: !processed && !currentlyProcessing,
+        shouldProcess:
+          !processed && !currentlyProcessing && existing.providerReply === undefined,
+        shouldSend:
+          !processed && !currentlyProcessing && existing.providerReply !== undefined,
       };
     }
 
@@ -123,7 +126,13 @@ export const receiveProviderMessage = internalMutation({
       providerMessageKey: args.providerMessageKey,
       providerProcessingUntil: now + 5 * 60 * 1000,
     });
-    return { messageId, providerReply: null, processed: false, shouldProcess: true };
+    return {
+      messageId,
+      providerReply: null,
+      processed: false,
+      shouldProcess: true,
+      shouldSend: false,
+    };
   },
 });
 
@@ -145,8 +154,31 @@ export const saveProviderReply = internalMutation({
     }
     await ctx.db.patch(message._id, {
       providerReply: args.response,
-      status: "replied",
+      providerProcessingUntil: Date.now() + 5 * 60 * 1000,
+    });
+    return null;
+  },
+});
+
+export const markProviderReplyDelivered = internalMutation({
+  args: {
+    providerMessageKey: v.string(),
+    ownerId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const message = await ctx.db
+      .query("messages")
+      .withIndex("by_provider_message_key", (q) =>
+        q.eq("providerMessageKey", args.providerMessageKey)
+      )
+      .unique();
+    if (!message || message.ownerId !== args.ownerId) {
+      throw new Error("Provider message not found");
+    }
+    await ctx.db.patch(message._id, {
+      providerReplyDelivered: true,
       providerProcessingUntil: undefined,
+      status: message.providerReply ? "replied" : message.status,
     });
     return null;
   },
@@ -164,8 +196,13 @@ export const releaseProviderMessageProcessing = internalMutation({
         q.eq("providerMessageKey", args.providerMessageKey)
       )
       .unique();
-    if (message?.ownerId === args.ownerId && message.providerReply === undefined) {
-      await ctx.db.patch(message._id, { providerProcessingUntil: undefined });
+    if (
+      message?.ownerId === args.ownerId &&
+      message.providerReplyDelivered !== true
+    ) {
+      await ctx.db.patch(message._id, {
+        providerProcessingUntil: Date.now() + 5 * 60 * 1000,
+      });
     }
     return null;
   },
@@ -181,9 +218,23 @@ export const listForOwner = internalQuery({
       v.literal("messenger"),
       v.literal("instagram")
     ),
+    incomingOnly: v.optional(v.boolean()),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    if (args.incomingOnly) {
+      return await ctx.db
+        .query("messages")
+        .withIndex("by_owner_platform_sender_direction_timestamp", (q) =>
+          q
+            .eq("ownerId", args.ownerId)
+            .eq("platform", args.platform)
+            .eq("sender", args.sender)
+            .eq("direction", "incoming")
+        )
+        .order("desc")
+        .take(args.limit ?? 50);
+    }
     return await ctx.db
       .query("messages")
       .withIndex("by_owner_platform_sender_timestamp", (q) =>

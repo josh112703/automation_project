@@ -152,6 +152,7 @@ export const processMessageForOwner = internalAction({
         ownerId: args.ownerId,
         sender: args.sender,
         platform: args.platform,
+        incomingOnly: true,
         limit: 10,
       }
     );

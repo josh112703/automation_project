@@ -84,6 +84,7 @@ export default defineSchema({
     status: v.union(v.literal("received"), v.literal("replied"), v.literal("flagged")),
     providerMessageKey: v.optional(v.string()),
     providerReply: v.optional(v.string()),
+    providerReplyDelivered: v.optional(v.boolean()),
     providerProcessingUntil: v.optional(v.number()),
   })
     .index("by_owner_timestamp", ["ownerId", "timestamp"])
@@ -91,6 +92,13 @@ export default defineSchema({
       "ownerId",
       "platform",
       "sender",
+      "timestamp",
+    ])
+    .index("by_owner_platform_sender_direction_timestamp", [
+      "ownerId",
+      "platform",
+      "sender",
+      "direction",
       "timestamp",
     ])
     .index("by_provider_message_key", ["providerMessageKey"]),
