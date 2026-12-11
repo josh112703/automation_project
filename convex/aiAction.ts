@@ -66,6 +66,32 @@ function isValidBookingDetails(
   );
 }
 
+function formatBookingDate(date: string) {
+  return new Date(`${date}T00:00:00.000Z`).toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function formatBookingTime(time: string) {
+  const [hour, minute] = time.split(":").map(Number);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+function isClearConfirmation(content: string) {
+  return (
+    /\b(yes|yeah|yep|ok|okay|sure|absolutely|correct|confirm|confirmed|that works|works for me|sounds good|go ahead|book it|please do)\b/i.test(content) &&
+    !/\b(but|instead|actually|change|rather)\b/i.test(content)
+  );
+}
+
+function isClearDecline(content: string) {
+  return /\b(no|no thanks|not that time|another time|different time|cancel|never mind)\b/i.test(content);
+}
+
 export const processMessage = action({
   args: {
     sender: v.string(),
@@ -152,10 +178,33 @@ export const processMessageForOwner = internalAction({
         ownerId: args.ownerId,
         sender: args.sender,
         platform: args.platform,
+        limit: 10,
+      }
+    );
+    const recentIncomingMessages = await ctx.runQuery(
+      internal.messages.listForOwner,
+      {
+        ownerId: args.ownerId,
+        sender: args.sender,
+        platform: args.platform,
         incomingOnly: true,
         limit: 10,
       }
     );
+    const pendingBookingMessage = recentMessages.find(
+      (message: any) =>
+        message.direction === "incoming" &&
+        message.pendingBookingDate &&
+        message.pendingBookingTime &&
+        (message.pendingBookingUntil ?? 0) > Date.now()
+    );
+    const pendingBooking = pendingBookingMessage
+      ? {
+          messageId: pendingBookingMessage._id,
+          date: pendingBookingMessage.pendingBookingDate as string,
+          time: pendingBookingMessage.pendingBookingTime as string,
+        }
+      : null;
 
     const repeatedMessageWindowMs = 30 * 60 * 1000;
     const repeatedMessageThreshold = 10;
@@ -164,7 +213,7 @@ export const processMessageForOwner = internalAction({
       .toLowerCase()
       .replace(/[.!?]+$/, "")
       .trim();
-    const repeatedMessageCount = recentMessages.filter((message: any) => {
+    const repeatedMessageCount = recentIncomingMessages.filter((message: any) => {
       if (
         message.direction !== "incoming" ||
         message.timestamp < Date.now() - repeatedMessageWindowMs
@@ -268,6 +317,7 @@ Context:
 ${JSON.stringify(businessInfo || "No business information provided.")}
 - Active Templates: ${JSON.stringify(templates.map((t: any) => `${t.triggerKeyword}: ${t.replyText}`))}
 - Recent Messages: ${JSON.stringify(recentMessages.filter((m: any) => m._id !== args.messageId).slice(0, 5).reverse().map((m: any) => `${m.direction}: ${m.content}`))}
+- Pending appointment awaiting customer confirmation: ${pendingBooking ? `${formatBookingDate(pendingBooking.date)} at ${formatBookingTime(pendingBooking.time)}. Choose the "book" action with these exact booking details only when the customer clearly confirms this offered time. If they change the date or time, use "book" for the new request so the system can check it and ask them to confirm again.` : "None."}
 
 Current Message:
 - Sender: ${args.sender}
@@ -298,11 +348,12 @@ Rules:
 3. Use "reply" for greetings, general conversation, and business questions that can be answered from the provided context.
 4. If a business-specific question is not covered by the provided context, use the "flag" action and do not guess.
 5. If the message is inappropriate or otherwise requires human intervention, use the "flag" action.
-6. Before booking, make sure the customer has given an unambiguous calendar date and time. Resolve relative dates such as "tomorrow" from the Current Date. If a weekday or numeric date could mean more than one date, ask which full date they mean; never guess the month/day order.
-7. If the requested time could mean AM or PM, or is given as an hour without AM/PM, ask which one they mean before booking. When asking for booking details, request the weekday and full date (for example, Friday, June 12, 2026) and the time with AM or PM (for example, 3:00 PM).
-8. Replace placeholders like {Name}, {Date}, {Time} in template replies with actual values.
-9. For a "book" action, include bookingDetails with the exact date and time.
-10. bookingDetails is optional and should be omitted for all non-booking actions.
+6. Before offering an appointment, make sure the customer gave an unambiguous calendar date and time. Resolve relative dates such as "tomorrow" from the Current Date. If a weekday or numeric date could mean more than one date, ask which full date they mean; never guess the month/day order.
+7. Do not book a new appointment until the customer confirms the offered date and time. If a pending appointment is shown above, use "book" with its exact details only after a clear confirmation such as "yes" or "that works". If the customer asks for a different date or time, use "book" with the new details; the system will check availability and ask them to confirm that offer.
+8. If the requested time could mean AM or PM, or is given as an hour without AM/PM, ask which one they mean before offering it. When asking for booking details, request the weekday and full date (for example, Friday, June 12, 2026) and the time with AM or PM (for example, 3:00 PM).
+9. Replace placeholders like {Name}, {Date}, {Time} in template replies with actual values.
+10. For a "book" action, include bookingDetails with the exact date and time.
+11. bookingDetails is optional and should be omitted for all non-booking actions.
 `;
 
     try {
@@ -323,11 +374,28 @@ Rules:
       const aiResponse = parsedResponse;
       let action = aiResponse.action;
       let responseText = aiResponse.response;
+      if (pendingBooking && isClearDecline(args.content)) {
+        await ctx.runMutation(internal.messages.clearPendingBookingForOwner, {
+          ownerId: args.ownerId,
+          messageId: pendingBooking.messageId,
+        });
+      }
 
       // Execute action
       if (aiResponse.action === "book" && aiResponse.bookingDetails) {
         const { date, time } = aiResponse.bookingDetails;
+        const confirmsPendingBooking =
+          pendingBooking !== null &&
+          date === pendingBooking.date &&
+          time === pendingBooking.time &&
+          isClearConfirmation(args.content);
         if (!isValidBookingDetails(date, time, today, currentTime)) {
+          if (pendingBooking) {
+            await ctx.runMutation(internal.messages.clearPendingBookingForOwner, {
+              ownerId: args.ownerId,
+              messageId: pendingBooking.messageId,
+            });
+          }
           action = "reply";
           responseText = "What weekday and full date would you prefer (for example, Friday, June 12, 2026), and what time? Please include AM or PM (for example, 3:00 PM).";
         } else {
@@ -344,8 +412,25 @@ Rules:
               if (!availableSlots.includes(time)) {
                 action = "reply";
                 responseText = availableSlots.length
-                  ? `That time is unavailable. These times are open on ${date}: ${availableSlots.join(", ")}. Which works for you?`
-                  : `There are no available appointment times on ${date}. What other date works for you?`;
+                  ? `Sorry, ${formatBookingTime(time)} on ${formatBookingDate(date)} is no longer available. I can offer ${availableSlots.map(formatBookingTime).join(", ")}. Which time works best for you?`
+                  : `Sorry, there are no open appointments on ${formatBookingDate(date)}. What other day would work for you?`;
+                if (pendingBooking) {
+                  await ctx.runMutation(internal.messages.clearPendingBookingForOwner, {
+                    ownerId: args.ownerId,
+                    messageId: pendingBooking.messageId,
+                  });
+                }
+              } else if (!confirmsPendingBooking) {
+                if (args.messageId) {
+                  await ctx.runMutation(internal.messages.setPendingBookingForOwner, {
+                    ownerId: args.ownerId,
+                    messageId: args.messageId,
+                    date,
+                    time,
+                  });
+                }
+                action = "reply";
+                responseText = `I have ${formatBookingDate(date)} at ${formatBookingTime(time)} available. Would you like me to book that for you? Just reply yes to confirm, or tell me another time that suits you.`;
               } else {
                 const appointmentId = await ctx.runMutation(
                   internal.scheduler.bookAppointmentForOwner,
@@ -379,13 +464,13 @@ Rules:
                       syncedWithGoogle: true,
                     }
                   );
-                  const displayDate = new Date(`${date}T00:00:00.000Z`).toLocaleDateString(
-                    "en-US",
-                    { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }
-                  );
-                  const [hour, minute] = time.split(":").map(Number);
-                  const displayTime = `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
-                  responseText = `Your appointment is confirmed for ${displayDate} at ${displayTime}.`;
+                  if (pendingBooking) {
+                    await ctx.runMutation(internal.messages.clearPendingBookingForOwner, {
+                      ownerId: args.ownerId,
+                      messageId: pendingBooking.messageId,
+                    });
+                  }
+                  responseText = `You're all set! I've booked your appointment for ${formatBookingDate(date)} at ${formatBookingTime(time)}. We look forward to seeing you.`;
                 } catch (error) {
                   if (calendarEventId) {
                     try {

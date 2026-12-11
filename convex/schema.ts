@@ -86,6 +86,9 @@ export default defineSchema({
     providerReply: v.optional(v.string()),
     providerReplyDelivered: v.optional(v.boolean()),
     providerProcessingUntil: v.optional(v.number()),
+    pendingBookingDate: v.optional(v.string()),
+    pendingBookingTime: v.optional(v.string()),
+    pendingBookingUntil: v.optional(v.number()),
   })
     .index("by_owner_timestamp", ["ownerId", "timestamp"])
     .index("by_owner_platform_sender_timestamp", [

@@ -262,3 +262,42 @@ export const updateStatusForOwner = internalMutation({
     await ctx.db.patch(args.messageId, { status: args.status });
   },
 });
+
+export const setPendingBookingForOwner = internalMutation({
+  args: {
+    ownerId: v.id("users"),
+    messageId: v.id("messages"),
+    date: v.string(),
+    time: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const message = await ctx.db.get(args.messageId);
+    if (!message || message.ownerId !== args.ownerId || message.direction !== "incoming") {
+      throw new Error("Incoming message not found");
+    }
+    await ctx.db.patch(args.messageId, {
+      pendingBookingDate: args.date,
+      pendingBookingTime: args.time,
+      pendingBookingUntil: Date.now() + 30 * 60 * 1000,
+    });
+    return null;
+  },
+});
+
+export const clearPendingBookingForOwner = internalMutation({
+  args: {
+    ownerId: v.id("users"),
+    messageId: v.id("messages"),
+  },
+  handler: async (ctx, args) => {
+    const message = await ctx.db.get(args.messageId);
+    if (message?.ownerId === args.ownerId) {
+      await ctx.db.patch(args.messageId, {
+        pendingBookingDate: undefined,
+        pendingBookingTime: undefined,
+        pendingBookingUntil: undefined,
+      });
+    }
+    return null;
+  },
+});
