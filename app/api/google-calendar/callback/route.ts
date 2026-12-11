@@ -12,9 +12,12 @@ import { getConvexUrl } from "@/lib/convex-url";
 
 const stateCookieName = "google_calendar_oauth_state";
 
-function redirectToSettings(request: NextRequest, result: string) {
+function redirectToCompletion(request: NextRequest, result: string) {
   const response = NextResponse.redirect(
-    new URL(`/settings?googleCalendar=${encodeURIComponent(result)}`, request.url)
+    new URL(
+      `/oauth-complete?provider=googleCalendar&result=${encodeURIComponent(result)}`,
+      request.url
+    )
   );
   response.cookies.set(stateCookieName, "", {
     httpOnly: true,
@@ -30,15 +33,15 @@ export async function GET(request: NextRequest) {
   const state = request.nextUrl.searchParams.get("state");
   const storedState = request.cookies.get(stateCookieName)?.value;
   if (!state || !storedState || state !== storedState) {
-    return redirectToSettings(request, "error");
+    return redirectToCompletion(request, "error");
   }
 
   if (request.nextUrl.searchParams.has("error")) {
-    return redirectToSettings(request, "cancelled");
+    return redirectToCompletion(request, "cancelled");
   }
   const code = request.nextUrl.searchParams.get("code");
   if (!code) {
-    return redirectToSettings(request, "error");
+    return redirectToCompletion(request, "error");
   }
 
   try {
@@ -72,7 +75,7 @@ export async function GET(request: NextRequest) {
       timeZone,
       refreshToken,
     });
-    return redirectToSettings(request, "connected");
+    return redirectToCompletion(request, "connected");
   } catch (error) {
     const result =
       error instanceof GoogleOAuthError ? error.result : "error";
@@ -80,6 +83,6 @@ export async function GET(request: NextRequest) {
       "Google Calendar connection failed:",
       error instanceof Error ? error.message : "Unknown connection error"
     );
-    return redirectToSettings(request, result);
+    return redirectToCompletion(request, result);
   }
 }

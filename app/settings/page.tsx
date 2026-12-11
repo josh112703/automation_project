@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAction, useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,6 +22,7 @@ import {
 export default function SettingsPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
   const { user: firebaseUser } = useFirebaseAuth();
+  const oauthPopup = useRef<Window | null>(null);
   const settings = useQuery(api.settings.get, isAuthenticated ? {} : "skip");
   const upsertSettings = useMutation(api.settings.upsert);
   const setIntegrationTokenHash = useMutation(api.settings.setIntegrationTokenHash);
@@ -56,6 +57,7 @@ export default function SettingsPage() {
   const [isGeneratingToken, setIsGeneratingToken] = useState(false);
   const [isClaimingLegacyData, setIsClaimingLegacyData] = useState(false);
   const [isConnectingFacebook, setIsConnectingFacebook] = useState(false);
+  const [activeOAuthProvider, setActiveOAuthProvider] = useState<"facebook" | "googleCalendar" | null>(null);
   const [disconnectingFacebookPage, setDisconnectingFacebookPage] = useState("");
   const [facebookNotice, setFacebookNotice] = useState<{
     message: string;
@@ -74,6 +76,68 @@ export default function SettingsPage() {
     message: string;
     tone: "success" | "error";
   } | null>(null);
+  useEffect(() => {
+    const handleOAuthMessage = (event: MessageEvent<unknown>) => {
+      if (
+        event.origin !== window.location.origin ||
+        event.source !== oauthPopup.current ||
+        typeof event.data !== "object" ||
+        event.data === null ||
+        !("type" in event.data) ||
+        event.data.type !== "oauth-complete" ||
+        !("provider" in event.data) ||
+        !("result" in event.data) ||
+        typeof event.data.result !== "string"
+      ) {
+        return;
+      }
+
+      const result = event.data.result;
+      if (event.data.provider === "facebook") {
+        const notices: Record<string, { message: string; tone: "success" | "error" }> = {
+          connected: { message: "Facebook Page connection completed.", tone: "success" },
+          cancelled: { message: "Facebook Page connection was cancelled.", tone: "error" },
+          no_pages: { message: "No eligible Facebook Pages were found. Check Page access and try again.", tone: "error" },
+          setup_required: { message: "Facebook connection is not configured. Check the setup instructions.", tone: "error" },
+          error: { message: "Facebook Page connection failed. Check the setup and try again.", tone: "error" },
+        };
+      if (event.data.provider !== "facebook" && event.data.provider !== "googleCalendar") {
+        return;
+      }
+        setFacebookNotice(notices[result] ?? notices.error);
+        setIsConnectingFacebook(false);
+      } else if (event.data.provider === "googleCalendar") {
+        const notices: Record<string, { message: string; tone: "success" | "error" }> = {
+          connected: { message: "Google Calendar connected successfully.", tone: "success" },
+          cancelled: { message: "Google Calendar connection was cancelled.", tone: "error" },
+          setup_required: { message: "Google Calendar OAuth is not configured. Check the setup instructions.", tone: "error" },
+          error: { message: "Google Calendar connection failed. Check the setup and try again.", tone: "error" },
+        };
+        setGoogleCalendarNotice(notices[result] ?? notices.error);
+        setIsConnectingGoogleCalendar(false);
+      }
+      oauthPopup.current = null;
+      setActiveOAuthProvider(null);
+    };
+    window.addEventListener("message", handleOAuthMessage);
+    return () => window.removeEventListener("message", handleOAuthMessage);
+  }, []);
+  useEffect(() => {
+    if (!activeOAuthProvider) return;
+    const interval = window.setInterval(() => {
+      if (oauthPopup.current && !oauthPopup.current.closed) return;
+      oauthPopup.current = null;
+      if (activeOAuthProvider === "facebook") {
+        setIsConnectingFacebook(false);
+        setFacebookNotice({ message: "Facebook connection window was closed.", tone: "error" });
+      } else {
+        setIsConnectingGoogleCalendar(false);
+        setGoogleCalendarNotice({ message: "Google Calendar connection window was closed.", tone: "error" });
+      }
+      setActiveOAuthProvider(null);
+    }, 500);
+    return () => window.clearInterval(interval);
+  }, [activeOAuthProvider]);
   useEffect(() => {
     const url = new URL(window.location.href);
     const facebookResult = url.searchParams.get("facebook");
@@ -240,6 +304,13 @@ export default function SettingsPage() {
   };
 
   const handleConnectFacebook = async () => {
+    const popup = window.open("about:blank", "facebook-oauth", "popup,width=600,height=700");
+    if (!popup) {
+      setFacebookNotice({ message: "Allow popups for this site to connect Facebook.", tone: "error" });
+      return;
+    }
+    oauthPopup.current = popup;
+    setActiveOAuthProvider("facebook");
     setIsConnectingFacebook(true);
     setFacebookNotice(null);
     try {
@@ -280,13 +351,19 @@ export default function SettingsPage() {
             message: "Facebook connection is not configured. Check the setup instructions.",
             tone: "error",
           });
+          popup.close();
+          oauthPopup.current = null;
+          setActiveOAuthProvider(null);
           setIsConnectingFacebook(false);
           return;
         }
         throw new Error("Facebook connection could not be started.");
       }
-      window.location.assign(result.url);
+      popup.location.assign(result.url);
     } catch (error) {
+      popup.close();
+      oauthPopup.current = null;
+      setActiveOAuthProvider(null);
       console.error("Could not begin Facebook Page connection:", error);
       setFacebookNotice({
         message: "Could not start Facebook connection. Please try again.",
@@ -316,6 +393,13 @@ export default function SettingsPage() {
   };
 
   const handleConnectGoogleCalendar = async () => {
+    const popup = window.open("about:blank", "google-calendar-oauth", "popup,width=600,height=700");
+    if (!popup) {
+      setGoogleCalendarNotice({ message: "Allow popups for this site to connect Google Calendar.", tone: "error" });
+      return;
+    }
+    oauthPopup.current = popup;
+    setActiveOAuthProvider("googleCalendar");
     setIsConnectingGoogleCalendar(true);
     setGoogleCalendarNotice(null);
     try {
@@ -356,13 +440,19 @@ export default function SettingsPage() {
             message: "Google Calendar OAuth is not configured. Check the setup instructions.",
             tone: "error",
           });
+          popup.close();
+          oauthPopup.current = null;
+          setActiveOAuthProvider(null);
           setIsConnectingGoogleCalendar(false);
           return;
         }
         throw new Error("Google Calendar connection could not be started.");
       }
-      window.location.assign(result.url);
+      popup.location.assign(result.url);
     } catch (error) {
+      popup.close();
+      oauthPopup.current = null;
+      setActiveOAuthProvider(null);
       console.error("Could not begin Google Calendar connection:", error);
       setGoogleCalendarNotice({
         message: "Could not start Google Calendar connection. Please try again.",

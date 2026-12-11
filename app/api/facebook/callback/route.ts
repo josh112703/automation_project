@@ -12,9 +12,12 @@ import { getConvexUrl } from "@/lib/convex-url";
 
 const stateCookieName = "facebook_oauth_state";
 
-function redirectToSettings(request: NextRequest, result: string) {
+function redirectToCompletion(request: NextRequest, result: string) {
   const response = NextResponse.redirect(
-    new URL(`/settings?facebook=${encodeURIComponent(result)}`, request.url)
+    new URL(
+      `/oauth-complete?provider=facebook&result=${encodeURIComponent(result)}`,
+      request.url
+    )
   );
   response.cookies.set(stateCookieName, "", {
     httpOnly: true,
@@ -30,12 +33,12 @@ export async function GET(request: NextRequest) {
   const state = request.nextUrl.searchParams.get("state");
   const storedState = request.cookies.get(stateCookieName)?.value;
   if (!state || !storedState || state !== storedState) {
-    return redirectToSettings(request, "error");
+    return redirectToCompletion(request, "error");
   }
 
   const providerError = request.nextUrl.searchParams.get("error");
   if (providerError) {
-    return redirectToSettings(
+    return redirectToCompletion(
       request,
       providerError === "access_denied" ? "cancelled" : "error"
     );
@@ -43,7 +46,7 @@ export async function GET(request: NextRequest) {
 
   const code = request.nextUrl.searchParams.get("code");
   if (!code) {
-    return redirectToSettings(request, "error");
+    return redirectToCompletion(request, "error");
   }
 
   try {
@@ -67,7 +70,7 @@ export async function GET(request: NextRequest) {
         })
       ),
     });
-    return redirectToSettings(request, "connected");
+    return redirectToCompletion(request, "connected");
   } catch (error) {
     const result =
       error instanceof FacebookOAuthError ? error.result : "error";
@@ -75,6 +78,6 @@ export async function GET(request: NextRequest) {
       "Facebook Page connection failed:",
       error instanceof Error ? error.message : "Unknown connection error"
     );
-    return redirectToSettings(request, result);
+    return redirectToCompletion(request, result);
   }
 }
