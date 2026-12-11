@@ -93,24 +93,46 @@ export const receiveProviderMessage = internalMutation({
       )
       .unique();
     if (existing) {
-      return null;
+      const now = Date.now();
+      const processed = existing.providerReply !== undefined;
+      const currentlyProcessing =
+        existing.providerProcessingUntil !== undefined &&
+        existing.providerProcessingUntil > now;
+      if (!processed && !currentlyProcessing) {
+        await ctx.db.patch(existing._id, {
+          providerProcessingUntil: now + 5 * 60 * 1000,
+        });
+      }
+      return {
+        messageId: existing._id,
+        providerReply: existing.providerReply ?? null,
+        processed,
+        shouldProcess: !processed && !currentlyProcessing,
+      };
     }
 
-    return await ctx.db.insert("messages", {
+    const now = Date.now();
+    const messageId = await ctx.db.insert("messages", {
       ownerId: args.ownerId,
       sender: args.sender,
       content: args.content,
       direction: "incoming",
-      timestamp: Date.now(),
+      timestamp: now,
       platform: args.platform,
       status: "received",
       providerMessageKey: args.providerMessageKey,
+      providerProcessingUntil: now + 5 * 60 * 1000,
     });
+    return { messageId, providerReply: null, processed: false, shouldProcess: true };
   },
 });
 
-export const releaseProviderMessage = internalMutation({
-  args: { providerMessageKey: v.string() },
+export const saveProviderReply = internalMutation({
+  args: {
+    providerMessageKey: v.string(),
+    ownerId: v.id("users"),
+    response: v.string(),
+  },
   handler: async (ctx, args) => {
     const message = await ctx.db
       .query("messages")
@@ -118,9 +140,34 @@ export const releaseProviderMessage = internalMutation({
         q.eq("providerMessageKey", args.providerMessageKey)
       )
       .unique();
-    if (message) {
-      await ctx.db.patch(message._id, { providerMessageKey: undefined });
+    if (!message || message.ownerId !== args.ownerId) {
+      throw new Error("Provider message not found");
     }
+    await ctx.db.patch(message._id, {
+      providerReply: args.response,
+      status: "replied",
+      providerProcessingUntil: undefined,
+    });
+    return null;
+  },
+});
+
+export const releaseProviderMessageProcessing = internalMutation({
+  args: {
+    providerMessageKey: v.string(),
+    ownerId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const message = await ctx.db
+      .query("messages")
+      .withIndex("by_provider_message_key", (q) =>
+        q.eq("providerMessageKey", args.providerMessageKey)
+      )
+      .unique();
+    if (message?.ownerId === args.ownerId && message.providerReply === undefined) {
+      await ctx.db.patch(message._id, { providerProcessingUntil: undefined });
+    }
+    return null;
   },
 });
 

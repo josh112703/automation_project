@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +39,7 @@ export default function SimulatorPage() {
   const cancelAppointment = useAction(api.googleCalendar.cancelAppointment);
   const [sender, setSender] = useState("customer@example.com");
   const [content, setContent] = useState("");
+  const messageInputRef = useRef<HTMLTextAreaElement>(null);
   const [platform, setPlatform] = useState<
     "web" | "whatsapp" | "messenger" | "instagram"
   >("web");
@@ -45,6 +47,14 @@ export default function SimulatorPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [noticeTone, setNoticeTone] = useState<"error" | "success">("error");
   const [cancellingAppointmentId, setCancellingAppointmentId] = useState<Id<"appointments"> | null>(null);
+
+  useLayoutEffect(() => {
+    const input = messageInputRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 240)}px`;
+    input.style.overflowY = input.scrollHeight > 240 ? "auto" : "hidden";
+  }, [content]);
 
   const applyMockMessengerEvent = () => {
     setNoticeTone("success");
@@ -154,7 +164,7 @@ export default function SimulatorPage() {
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
@@ -173,6 +183,18 @@ export default function SimulatorPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       <h1 className="text-3xl font-bold tracking-tight">Message Simulator</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Tips</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-muted-foreground space-y-2">
+          <p>• Set up templates in the Templates page</p>
+          <p>• Configure AI instructions in Settings</p>
+          <p>• Test different message types</p>
+          <p>• Watch for automated AI responses</p>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Chat Simulator */}
@@ -216,13 +238,16 @@ export default function SimulatorPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="message">Message</Label>
-                  <Input
+                  <Textarea
                     id="message"
+                    ref={messageInputRef}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="Type your message here..."
                     disabled={isProcessing}
+                    rows={1}
+                    className="min-h-[60px] resize-none overflow-hidden"
                   />
                 </div>
                 <Button onClick={handleSendMessage} disabled={isProcessing || !content.trim()}>
@@ -445,18 +470,6 @@ export default function SimulatorPage() {
             </CardContent>
           </Card>
 
-          {/* Tips */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Tips</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground space-y-2">
-              <p>• Set up templates in the Templates page</p>
-              <p>• Configure AI instructions in Settings</p>
-              <p>• Test different message types</p>
-              <p>• Watch for automated AI responses</p>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </div>

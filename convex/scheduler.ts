@@ -49,7 +49,7 @@ async function availableSlotsForOwner(
     .withIndex("by_owner_date", (q) =>
       q.eq("ownerId", ownerId).eq("date", date)
     )
-    .take(200);
+    .collect();
   const bookedSlots = new Set(
     existingAppointments
       .filter((appointment) => appointment.status === "scheduled")
@@ -126,19 +126,17 @@ export const bookAppointmentForOwner = internalMutation({
       throw new Error("Requested time is outside the available slots");
     }
 
-    const existingAppointments = await ctx.db
+    const existingAppointment = await ctx.db
       .query("appointments")
-      .withIndex("by_owner_date", (q) =>
-        q.eq("ownerId", args.ownerId).eq("date", args.date)
+      .withIndex("by_owner_date_time_status", (q) =>
+        q
+          .eq("ownerId", args.ownerId)
+          .eq("date", args.date)
+          .eq("timeSlot", args.timeSlot)
+          .eq("status", "scheduled")
       )
-      .take(200);
-    if (
-      existingAppointments.some(
-        (appointment) =>
-          appointment.status === "scheduled" &&
-          appointment.timeSlot === args.timeSlot
-      )
-    ) {
+      .first();
+    if (existingAppointment) {
       throw new Error("Requested time slot is already booked");
     }
 

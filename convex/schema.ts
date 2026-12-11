@@ -83,6 +83,8 @@ export default defineSchema({
     ),
     status: v.union(v.literal("received"), v.literal("replied"), v.literal("flagged")),
     providerMessageKey: v.optional(v.string()),
+    providerReply: v.optional(v.string()),
+    providerProcessingUntil: v.optional(v.number()),
   })
     .index("by_owner_timestamp", ["ownerId", "timestamp"])
     .index("by_owner_platform_sender_timestamp", [
@@ -113,7 +115,8 @@ export default defineSchema({
     googleCalendarEventId: v.optional(v.string()),
     syncedWithGoogle: v.optional(v.boolean()),
   })
-    .index("by_owner_date", ["ownerId", "date"]),
+    .index("by_owner_date", ["ownerId", "date"])
+    .index("by_owner_date_time_status", ["ownerId", "date", "timeSlot", "status"]),
 
   settings: defineTable({
     ownerId: v.optional(v.id("users")),

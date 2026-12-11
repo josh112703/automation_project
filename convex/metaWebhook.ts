@@ -24,7 +24,7 @@ export const receiveMessage = internalAction({
     }
 
     const providerMessageKey = `meta:${args.eventKey}`;
-    const messageId = await ctx.runMutation(
+    const received = await ctx.runMutation(
       internal.messages.receiveProviderMessage,
       {
         ownerId: connection.ownerId,
@@ -34,61 +34,90 @@ export const receiveMessage = internalAction({
         providerMessageKey,
       }
     );
-    if (!messageId) {
-      return null;
-    }
-
-    let aiResponse;
-    try {
-      aiResponse = await ctx.runAction(
-        internal.aiAction.processMessageForOwner,
-        {
-          ownerId: connection.ownerId,
-          sender: args.senderId,
-          content: args.content,
-          platform: args.platform,
-          messageId,
-        }
+    if (received.processed && received.providerReply) {
+      await sendMetaReply(
+        connection,
+        args.channelId,
+        args.senderId,
+        received.providerReply
       );
-    } catch (error) {
-      await ctx.runMutation(internal.messages.releaseProviderMessage, {
-        providerMessageKey,
-      });
-      throw error;
-    }
-
-    if (!aiResponse.response) {
       return null;
     }
 
-    const graphApiVersion = env.META_GRAPH_API_VERSION;
-    if (!graphApiVersion) {
-      throw new Error("Meta messaging credentials are not configured");
-    }
-    const pageAccessToken = decryptAes256GcmToken(
-      connection.encryptedAccessToken,
-      connection.accessTokenIv,
-      connection.accessTokenAuthTag,
-      env.META_TOKEN_ENCRYPTION_KEY,
-      "Meta messaging credentials are not configured"
-    );
-
-    const url = new URL(
-      `https://graph.facebook.com/${graphApiVersion}/${args.channelId}/messages`
-    );
-    url.searchParams.set("access_token", pageAccessToken);
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messaging_type: "RESPONSE",
-        recipient: { id: args.senderId },
-        message: { text: aiResponse.response },
-      }),
-    });
-    if (!response.ok) {
-      throw new Error(`Meta could not send the reply (${response.status})`);
+    if (received.shouldProcess) {
+      try {
+        const aiResponse = await ctx.runAction(
+          internal.aiAction.processMessageForOwner,
+          {
+            ownerId: connection.ownerId,
+            sender: args.senderId,
+            content: args.content,
+            platform: args.platform,
+            messageId: received.messageId,
+          }
+        );
+        await ctx.runMutation(internal.messages.saveProviderReply, {
+          providerMessageKey,
+          ownerId: connection.ownerId,
+          response: aiResponse.response,
+        });
+        if (!aiResponse.response) {
+          return null;
+        }
+        await sendMetaReply(
+          connection,
+          args.channelId,
+          args.senderId,
+          aiResponse.response
+        );
+      } catch (error) {
+        await ctx.runMutation(
+          internal.messages.releaseProviderMessageProcessing,
+          { providerMessageKey, ownerId: connection.ownerId }
+        );
+        throw error;
+      }
     }
     return null;
   },
 });
+
+async function sendMetaReply(
+  connection: {
+    encryptedAccessToken: string;
+    accessTokenIv: string;
+    accessTokenAuthTag: string;
+  },
+  channelId: string,
+  senderId: string,
+  reply: string
+) {
+  const graphApiVersion = env.META_GRAPH_API_VERSION;
+  if (!graphApiVersion) {
+    throw new Error("Meta messaging credentials are not configured");
+  }
+  const pageAccessToken = decryptAes256GcmToken(
+    connection.encryptedAccessToken,
+    connection.accessTokenIv,
+    connection.accessTokenAuthTag,
+    env.META_TOKEN_ENCRYPTION_KEY,
+    "Meta messaging credentials are not configured"
+  );
+
+  const url = new URL(
+    `https://graph.facebook.com/${graphApiVersion}/${channelId}/messages`
+  );
+  url.searchParams.set("access_token", pageAccessToken);
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      messaging_type: "RESPONSE",
+      recipient: { id: senderId },
+      message: { text: reply },
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`Meta could not send the reply (${response.status})`);
+  }
+}

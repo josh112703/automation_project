@@ -77,21 +77,21 @@ function addDays(dateStr: string, days: number): string {
     .slice(0, 10);
 }
 
-function formatSlot(dateStr: string, timeSlot: string): AlternativeSlot {
+function formatSlot(
+  dateStr: string,
+  timeSlot: string,
+  timeZone: string
+): AlternativeSlot {
   const isoTime = `${dateStr}T${timeSlot}:00`;
   const [year, month, day] = dateStr.split("-").map(Number);
-  const [hour, minute] = timeSlot.split(":").map(Number);
-  const utcDate = new Date(Date.UTC(year, month - 1, day, hour, minute));
-  const formatted = new Intl.DateTimeFormat("en-US", {
+  const formattedDate = new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(utcDate);
+  }).format(new Date(Date.UTC(year, month - 1, day, 12)));
+  const formatted = `${formattedDate} at ${timeSlot} (${timeZone})`;
 
   return {
     label: "",
@@ -199,7 +199,7 @@ export async function POST(request: NextRequest) {
     }
 
     const alternatives: AlternativeSlot[] = candidatePairs.map((slot, index) => ({
-      ...formatSlot(slot.date, slot.time),
+      ...formatSlot(slot.date, slot.time, timeZone),
       label: index === 0 ? "Option A" : "Option B",
     }));
 
