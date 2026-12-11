@@ -5,12 +5,15 @@ type DiagnosticUser = {
 
 const adminDiagnosticsEmail = "joshuarico927@gmail.com";
 
-export function canViewAdminDiagnostics(user: DiagnosticUser): boolean {
-  const isAdmin =
+export function isAdminDiagnosticsUser(user: DiagnosticUser): boolean {
+  return Boolean(
     user?.emailVerified &&
-    user.email?.trim().toLowerCase() === adminDiagnosticsEmail;
+      user.email?.trim().toLowerCase() === adminDiagnosticsEmail
+  );
+}
 
-  return process.env.NODE_ENV !== "production" || Boolean(isAdmin);
+export function canViewAdminDiagnostics(user: DiagnosticUser): boolean {
+  return process.env.NODE_ENV !== "production" || isAdminDiagnosticsUser(user);
 }
 
 export function getDiagnosticMessage(

@@ -21,12 +21,15 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
+import { useFirebaseAuth } from "@/components/firebase-auth-provider";
+import { isAdminDiagnosticsUser } from "@/lib/admin-diagnostics";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { EmptyState, PageLoading } from "@/components/page-status";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 
 export default function SimulatorPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
+  const { user: firebaseUser } = useFirebaseAuth();
   const messages = useQuery(
     api.messages.list,
     isAuthenticated ? { limit: 50 } : "skip"
@@ -153,12 +156,18 @@ export default function SimulatorPage() {
 
       setContent("");
     } catch (error) {
-      console.error("Error sending message:", error);
+      const canSeeDetails = isAdminDiagnosticsUser({
+        email: firebaseUser?.email ?? null,
+        emailVerified: firebaseUser?.emailVerified ?? false,
+      });
+      if (canSeeDetails) {
+        console.error("Error sending message:", error);
+      }
       setNoticeTone("error");
       setNotice(
-        error instanceof Error
+        canSeeDetails && error instanceof Error
           ? `Message failed: ${error.message}`
-          : "Message failed. Please try again."
+          : "The AI service is temporarily unavailable. Please try again shortly."
       );
     } finally {
       setIsProcessing(false);
