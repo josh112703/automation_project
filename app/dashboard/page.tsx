@@ -12,8 +12,10 @@ export default function DashboardPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
   const messages = useQuery(
     api.messages.list,
-    isAuthenticated ? { limit: 1000 } : "skip"
+    isAuthenticated ? { limit: 5 } : "skip"
   );
+  const totalMessages =
+    useQuery(api.messages.count, isAuthenticated ? {} : "skip") ?? 0;
   const appointments = useQuery(
     api.scheduler.list,
     isAuthenticated ? {} : "skip"
@@ -46,7 +48,6 @@ export default function DashboardPage() {
     return <PageLoading label="Loading dashboard data..." />;
   }
 
-  const totalMessages = messages?.length ?? 0;
   const bookedAppointments =
     appointments?.filter((appointment: Doc<"appointments">) => appointment.status === "scheduled").length ?? 0;
   const activeTemplates =

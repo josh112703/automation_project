@@ -26,7 +26,10 @@ interface ErrorResponse {
   error: string;
 }
 
-function extractDateAndSlot(requestedTime: string): {
+function extractDateAndSlot(
+  requestedTime: string,
+  timeZone = "UTC"
+): {
   dateStr: string;
   timeSlot: string;
 } | null {
@@ -35,9 +38,9 @@ function extractDateAndSlot(requestedTime: string): {
     return null;
   }
 
-  // Preserve explicit local/offset wall-clock date & time if provided without 'Z'
+  // Preserve explicit wall-clock date & time if provided without 'Z' or offset
   const wallClockMatch =
-    /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:[+-]\d{2}:\d{2})?$/.exec(
+    /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(
       requestedTime.trim()
     );
   if (wallClockMatch) {
@@ -47,10 +50,23 @@ function extractDateAndSlot(requestedTime: string): {
     };
   }
 
-  const iso = parsed.toISOString();
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(parsed)
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value])
+  );
   return {
-    dateStr: iso.slice(0, 10),
-    timeSlot: iso.slice(11, 16),
+    dateStr: `${parts.year}-${parts.month}-${parts.day}`,
+    timeSlot: `${parts.hour}:${parts.minute}`,
   };
 }
 
@@ -123,20 +139,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { dateStr, timeSlot } = extracted;
+    let { dateStr, timeSlot } = extracted;
 
     let availableSlots: string[];
+    let timeZone: string;
     try {
-      availableSlots = await fetchAction(
+      const slotResult = await fetchAction(
         api.integrations.checkSlot,
         { token, date: dateStr },
         { url: convexUrl }
       );
+      availableSlots = slotResult.slots;
+      timeZone = slotResult.timeZone;
     } catch (error) {
       if (error instanceof Error && error.message === "Invalid integration token") {
         return NextResponse.json({ error: error.message }, { status: 401 });
       }
       throw error;
+    }
+
+    const localized = extractDateAndSlot(requestedTime, timeZone);
+    if (localized && localized.dateStr !== dateStr) {
+      dateStr = localized.dateStr;
+      timeSlot = localized.timeSlot;
+      const retryResult = await fetchAction(
+        api.integrations.checkSlot,
+        { token, date: dateStr },
+        { url: convexUrl }
+      );
+      availableSlots = retryResult.slots;
+    } else if (localized) {
+      timeSlot = localized.timeSlot;
     }
 
     if (availableSlots.includes(timeSlot)) {
@@ -154,7 +187,7 @@ export async function POST(request: NextRequest) {
 
     if (candidatePairs.length < 2) {
       const nextDate = addDays(dateStr, 1);
-      const nextDaySlots = await fetchAction(
+      const { slots: nextDaySlots } = await fetchAction(
         api.integrations.checkSlot,
         { token, date: nextDate },
         { url: convexUrl }

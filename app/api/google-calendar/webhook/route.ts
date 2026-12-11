@@ -15,11 +15,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
     }
 
-    console.log("Authenticated Google Calendar notification received", {
-      channelId: request.headers.get("X-Goog-Channel-ID"),
-      resourceId: request.headers.get("X-Goog-Resource-ID"),
+    return NextResponse.json({
+      success: true,
+      synced: false,
+      note: "Notification verified; automatic two-way calendar sync is not enabled.",
     });
-    return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Google Calendar webhook error:", error);
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });

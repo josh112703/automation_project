@@ -1,30 +1,21 @@
 "use node";
 
-import { createDecipheriv } from "node:crypto";
 import { google } from "googleapis";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { action, env, internalAction, type ActionCtx } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
+import { decryptAes256GcmToken } from "./lib/crypto";
 
 function decryptGoogleRefreshToken(connection: Doc<"googleCalendarConnections">) {
-  const encryptionKey = env.GOOGLE_TOKEN_ENCRYPTION_KEY;
-  const key = encryptionKey ? Buffer.from(encryptionKey, "base64") : Buffer.alloc(0);
-  if (key.length !== 32) {
-    throw new Error("Google Calendar token encryption key is not configured");
-  }
-
-  const decipher = createDecipheriv(
-    "aes-256-gcm",
-    key,
-    Buffer.from(connection.refreshTokenIv, "base64url")
+  return decryptAes256GcmToken(
+    connection.encryptedRefreshToken,
+    connection.refreshTokenIv,
+    connection.refreshTokenAuthTag,
+    env.GOOGLE_TOKEN_ENCRYPTION_KEY,
+    "Google Calendar token encryption key is not configured"
   );
-  decipher.setAuthTag(Buffer.from(connection.refreshTokenAuthTag, "base64url"));
-  return Buffer.concat([
-    decipher.update(Buffer.from(connection.encryptedRefreshToken, "base64url")),
-    decipher.final(),
-  ]).toString("utf8");
 }
 
 function addCalendarDays(date: string, days: number) {
@@ -165,10 +156,20 @@ export const cancelAppointment = action({
     }
 
     if (appointment.googleCalendarEventId) {
-      await ctx.runAction(internal.googleCalendar.deleteEvent, {
-        ownerId,
-        eventId: appointment.googleCalendarEventId,
-      });
+      try {
+        await ctx.runAction(internal.googleCalendar.deleteEvent, {
+          ownerId,
+          eventId: appointment.googleCalendarEventId,
+        });
+      } catch (error) {
+        const status =
+          typeof error === "object" && error !== null && "code" in error
+            ? (error as { code?: unknown }).code
+            : undefined;
+        if (status !== 404 && status !== 410) {
+          throw error;
+        }
+      }
     }
     await ctx.runMutation(internal.scheduler.cancelForOwner, {
       ownerId,

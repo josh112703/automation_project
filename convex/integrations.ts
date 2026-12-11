@@ -74,19 +74,38 @@ export const checkSlot = action({
     token: v.string(),
     date: v.string(),
   },
-  handler: async (ctx, args): Promise<string[]> => {
+  handler: async (
+    ctx,
+    args
+  ): Promise<{ slots: string[]; timeZone: string }> => {
     const ownerId = await requireIntegrationOwner(ctx, args.token);
+    const connection = await ctx.runQuery(
+      internal.googleCalendarAuth.getForOwner,
+      { ownerId }
+    );
+    const timeZone = connection?.timeZone ?? "UTC";
     try {
-      return await ctx.runAction(internal.googleCalendar.getAvailableSlots, {
-        ownerId,
-        date: args.date,
-      });
+      const slots = await ctx.runAction(
+        internal.googleCalendar.getAvailableSlots,
+        {
+          ownerId,
+          date: args.date,
+        }
+      );
+      return { slots, timeZone };
     } catch (error) {
-      console.error("Google Calendar slot check failed; using local availability:", error);
-      return await ctx.runQuery(internal.scheduler.getAvailableSlotsForOwner, {
-        ownerId,
-        date: args.date,
-      });
+      console.error(
+        "Google Calendar slot check failed; using local availability:",
+        error
+      );
+      const slots = await ctx.runQuery(
+        internal.scheduler.getAvailableSlotsForOwner,
+        {
+          ownerId,
+          date: args.date,
+        }
+      );
+      return { slots, timeZone };
     }
   },
 });

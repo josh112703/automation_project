@@ -4,6 +4,18 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireUserId } from "./lib/auth";
 
+export const count = query({
+  args: {},
+  handler: async (ctx): Promise<number> => {
+    const ownerId = await requireUserId(ctx);
+    const messages = await ctx.db
+      .query("messages")
+      .withIndex("by_owner_timestamp", (q) => q.eq("ownerId", ownerId))
+      .collect();
+    return messages.length;
+  },
+});
+
 export const list = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args): Promise<Doc<"messages">[]> => {

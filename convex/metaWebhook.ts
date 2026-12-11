@@ -1,9 +1,9 @@
 "use node";
 
-import { createDecipheriv } from "node:crypto";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { env, internalAction } from "./_generated/server";
+import { decryptAes256GcmToken } from "./lib/crypto";
 
 export const receiveMessage = internalAction({
   args: {
@@ -38,8 +38,9 @@ export const receiveMessage = internalAction({
       return null;
     }
 
+    let aiResponse;
     try {
-      const aiResponse = await ctx.runAction(
+      aiResponse = await ctx.runAction(
         internal.aiAction.processMessageForOwner,
         {
           ownerId: connection.ownerId,
@@ -49,50 +50,44 @@ export const receiveMessage = internalAction({
           messageId,
         }
       );
-      if (!aiResponse.response) {
-        return null;
-      }
-
-      const encryptionKey = env.META_TOKEN_ENCRYPTION_KEY;
-      const graphApiVersion = env.META_GRAPH_API_VERSION;
-      const key = encryptionKey
-        ? Buffer.from(encryptionKey, "base64")
-        : Buffer.alloc(0);
-      if (key.length !== 32 || !graphApiVersion) {
-        throw new Error("Meta messaging credentials are not configured");
-      }
-      const decipher = createDecipheriv(
-        "aes-256-gcm",
-        key,
-        Buffer.from(connection.accessTokenIv, "base64url")
-      );
-      decipher.setAuthTag(Buffer.from(connection.accessTokenAuthTag, "base64url"));
-      const pageAccessToken = Buffer.concat([
-        decipher.update(Buffer.from(connection.encryptedAccessToken, "base64url")),
-        decipher.final(),
-      ]).toString("utf8");
-
-      const url = new URL(
-        `https://graph.facebook.com/${graphApiVersion}/${args.channelId}/messages`
-      );
-      url.searchParams.set("access_token", pageAccessToken);
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messaging_type: "RESPONSE",
-          recipient: { id: args.senderId },
-          message: { text: aiResponse.response },
-        }),
-      });
-      if (!response.ok) {
-        throw new Error(`Meta could not send the reply (${response.status})`);
-      }
     } catch (error) {
       await ctx.runMutation(internal.messages.releaseProviderMessage, {
         providerMessageKey,
       });
       throw error;
+    }
+
+    if (!aiResponse.response) {
+      return null;
+    }
+
+    const graphApiVersion = env.META_GRAPH_API_VERSION;
+    if (!graphApiVersion) {
+      throw new Error("Meta messaging credentials are not configured");
+    }
+    const pageAccessToken = decryptAes256GcmToken(
+      connection.encryptedAccessToken,
+      connection.accessTokenIv,
+      connection.accessTokenAuthTag,
+      env.META_TOKEN_ENCRYPTION_KEY,
+      "Meta messaging credentials are not configured"
+    );
+
+    const url = new URL(
+      `https://graph.facebook.com/${graphApiVersion}/${args.channelId}/messages`
+    );
+    url.searchParams.set("access_token", pageAccessToken);
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messaging_type: "RESPONSE",
+        recipient: { id: args.senderId },
+        message: { text: aiResponse.response },
+      }),
+    });
+    if (!response.ok) {
+      throw new Error(`Meta could not send the reply (${response.status})`);
     }
     return null;
   },

@@ -148,15 +148,20 @@ export const processMessageForOwner = internalAction({
       }
     );
 
-    const normalizedContent = args.content.trim().toLowerCase();
+    const normalizedContent = args.content
+      .trim()
+      .toLowerCase()
+      .replace(/[.!?]+$/, "")
+      .trim();
     const matchedTemplate = templates
       .filter((template: any) => template.triggerKeyword.trim())
       .sort(
         (left: any, right: any) =>
           right.triggerKeyword.length - left.triggerKeyword.length
       )
-      .find((template: any) =>
-        normalizedContent.includes(template.triggerKeyword.trim().toLowerCase())
+      .find(
+        (template: any) =>
+          normalizedContent === template.triggerKeyword.trim().toLowerCase()
       );
 
     if (matchedTemplate) {

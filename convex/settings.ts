@@ -112,12 +112,32 @@ export const upsert = mutation({
       );
     }
 
+    const operatingHours = args.operatingHours.trim();
+    const hoursMatch =
+      /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/.exec(
+        operatingHours
+      );
+    if (!hoursMatch) {
+      throw new Error("Operating hours must use HH:MM-HH:MM 24-hour format");
+    }
+    const startMinutes = Number(hoursMatch[1]) * 60 + Number(hoursMatch[2]);
+    const endMinutes = Number(hoursMatch[3]) * 60 + Number(hoursMatch[4]);
+    if (endMinutes <= startMinutes) {
+      throw new Error("Operating hours end time must be after start time");
+    }
+    if (
+      !Number.isInteger(args.slotDurationMinutes) ||
+      args.slotDurationMinutes <= 0
+    ) {
+      throw new Error("Slot duration must be a positive whole number of minutes");
+    }
+
     const patch = {
       systemInstruction: args.systemInstruction,
       ...(businessInfo === undefined
         ? {}
         : { businessInfo, businessInfoConfigured: true }),
-      operatingHours: args.operatingHours,
+      operatingHours,
       slotDurationMinutes: args.slotDurationMinutes,
       googleWebhookSecret: args.googleWebhookSecret?.trim() || undefined,
     };
