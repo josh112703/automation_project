@@ -298,10 +298,11 @@ Rules:
 3. Use "reply" for greetings, general conversation, and business questions that can be answered from the provided context.
 4. If a business-specific question is not covered by the provided context, use the "flag" action and do not guess.
 5. If the message is inappropriate or otherwise requires human intervention, use the "flag" action.
-6. If the date or time is missing, ask the customer to clarify instead of inventing details.
-7. Replace placeholders like {Name}, {Date}, {Time} in template replies with actual values.
-8. For a "book" action, include bookingDetails with the exact date and time.
-9. bookingDetails is optional and should be omitted for all non-booking actions.
+6. Before booking, make sure the customer has given an unambiguous calendar date and time. Resolve relative dates such as "tomorrow" from the Current Date. If a weekday or numeric date could mean more than one date, ask which full date they mean; never guess the month/day order.
+7. If the requested time could mean AM or PM, or is given as an hour without AM/PM, ask which one they mean before booking. When asking for booking details, request the weekday and full date (for example, Friday, June 12, 2026) and the time with AM or PM (for example, 3:00 PM).
+8. Replace placeholders like {Name}, {Date}, {Time} in template replies with actual values.
+9. For a "book" action, include bookingDetails with the exact date and time.
+10. bookingDetails is optional and should be omitted for all non-booking actions.
 `;
 
     try {
@@ -328,7 +329,7 @@ Rules:
         const { date, time } = aiResponse.bookingDetails;
         if (!isValidBookingDetails(date, time, today, currentTime)) {
           action = "reply";
-          responseText = "What date and time would you prefer for the appointment?";
+          responseText = "What weekday and full date would you prefer (for example, Friday, June 12, 2026), and what time? Please include AM or PM (for example, 3:00 PM).";
         } else {
           if (!calendarConnection && !settings.googleCalendarId) {
             action = "flag";
@@ -378,7 +379,13 @@ Rules:
                       syncedWithGoogle: true,
                     }
                   );
-                  responseText = `Your appointment is confirmed for ${date} at ${time}.`;
+                  const displayDate = new Date(`${date}T00:00:00.000Z`).toLocaleDateString(
+                    "en-US",
+                    { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }
+                  );
+                  const [hour, minute] = time.split(":").map(Number);
+                  const displayTime = `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+                  responseText = `Your appointment is confirmed for ${displayDate} at ${displayTime}.`;
                 } catch (error) {
                   if (calendarEventId) {
                     try {
