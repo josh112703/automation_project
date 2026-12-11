@@ -41,6 +41,14 @@ function isAiResponse(value: unknown): value is AiResponse {
   );
 }
 
+function isGeminiQuotaError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    /\b429\b|too many requests|quota exceeded|rate limit/i.test(message) &&
+    /gemini|generativelanguage|generate_content|quota|rate limit/i.test(message)
+  );
+}
+
 function isValidBookingDetails(
   date: string,
   time: string,
@@ -148,11 +156,38 @@ export const processMessageForOwner = internalAction({
       }
     );
 
+    const repeatedMessageWindowMs = 30 * 60 * 1000;
+    const repeatedMessageThreshold = 10;
     const normalizedContent = args.content
       .trim()
       .toLowerCase()
       .replace(/[.!?]+$/, "")
       .trim();
+    const repeatedMessageCount = recentMessages.filter((message: any) => {
+      if (
+        message.direction !== "incoming" ||
+        message.timestamp < Date.now() - repeatedMessageWindowMs
+      ) {
+        return false;
+      }
+      const previousContent = message.content
+        .trim()
+        .toLowerCase()
+        .replace(/[.!?]+$/, "")
+        .trim();
+      return previousContent === normalizedContent;
+    }).length;
+    if (repeatedMessageCount >= repeatedMessageThreshold) {
+      if (args.messageId) {
+        await ctx.runMutation(internal.messages.updateStatusForOwner, {
+          ownerId: args.ownerId,
+          messageId: args.messageId,
+          status: "flagged",
+        });
+      }
+      return { action: "flag", response: "" };
+    }
+
     const matchedTemplate = templates
       .filter((template: any) => template.triggerKeyword.trim())
       .sort(
@@ -396,6 +431,28 @@ Rules:
 
       return { ...aiResponse, action, response: responseText };
     } catch (error) {
+      if (isGeminiQuotaError(error)) {
+        console.warn("Gemini quota exhausted while processing a message.");
+        const response = "The system is temporarily unavailable. Please try again later.";
+        if (args.messageId) {
+          await ctx.runMutation(internal.messages.updateStatusForOwner, {
+            ownerId: args.ownerId,
+            messageId: args.messageId,
+            status: "flagged",
+          });
+        }
+        await ctx.runMutation(internal.messages.sendForOwner, {
+          ownerId: args.ownerId,
+          sender: "System",
+          content: response,
+          direction: "incoming",
+          platform: "web",
+        });
+        return {
+          action: "flag",
+          response,
+        };
+      }
       console.error("AI processing error:", error);
       const errorMessage = error instanceof Error ? error.message : String(error);
       throw new Error(`Failed to process message with AI: ${errorMessage}`);

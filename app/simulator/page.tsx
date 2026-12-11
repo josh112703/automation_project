@@ -23,6 +23,7 @@ import {
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { EmptyState, PageLoading } from "@/components/page-status";
+import { ConfirmationDialog } from "@/components/confirmation-dialog";
 
 export default function SimulatorPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
@@ -47,6 +48,7 @@ export default function SimulatorPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [noticeTone, setNoticeTone] = useState<"error" | "success">("error");
   const [cancellingAppointmentId, setCancellingAppointmentId] = useState<Id<"appointments"> | null>(null);
+  const [appointmentToCancel, setAppointmentToCancel] = useState<Id<"appointments"> | null>(null);
 
   useLayoutEffect(() => {
     const input = messageInputRef.current;
@@ -93,7 +95,6 @@ export default function SimulatorPage() {
   };
 
   const handleCancelAppointment = async (appointmentId: Id<"appointments">) => {
-    if (!window.confirm("Cancel this appointment?")) return;
     setCancellingAppointmentId(appointmentId);
     setNotice(null);
     try {
@@ -182,6 +183,26 @@ export default function SimulatorPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <ConfirmationDialog
+        open={appointmentToCancel !== null}
+        title="Cancel appointment?"
+        description={(() => {
+          const appointment = appointments.find((item) => item._id === appointmentToCancel);
+          return appointment
+            ? `Cancel the appointment on ${appointment.date} at ${appointment.timeSlot}?`
+            : "Cancel this appointment?";
+        })()}
+        confirmLabel="Cancel appointment"
+        destructive
+        onCancel={() => setAppointmentToCancel(null)}
+        onConfirm={() => {
+          if (appointmentToCancel) {
+            const id = appointmentToCancel;
+            setAppointmentToCancel(null);
+            void handleCancelAppointment(id);
+          }
+        }}
+      />
       <h1 className="text-3xl font-bold tracking-tight">Message Simulator</h1>
 
       <Card>
@@ -371,7 +392,7 @@ export default function SimulatorPage() {
                           size="sm"
                           className="mt-2 w-full"
                           disabled={cancellingAppointmentId === appointment._id}
-                          onClick={() => handleCancelAppointment(appointment._id)}
+                          onClick={() => setAppointmentToCancel(appointment._id)}
                         >
                           {cancellingAppointmentId === appointment._id
                             ? "Cancelling..."

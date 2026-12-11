@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AlertCircle, CheckCircle2, MessageSquare, Save, Settings } from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import { PageLoading } from "@/components/page-status";
+import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import {
   DEFAULT_BUSINESS_INFO,
@@ -63,6 +64,12 @@ export default function SettingsPage() {
   const [isConnectingGoogleCalendar, setIsConnectingGoogleCalendar] = useState(false);
   const [isDisconnectingGoogleCalendar, setIsDisconnectingGoogleCalendar] =
     useState(false);
+  const [confirmation, setConfirmation] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
   const [googleCalendarNotice, setGoogleCalendarNotice] = useState<{
     message: string;
     tone: "success" | "error";
@@ -290,9 +297,6 @@ export default function SettingsPage() {
   };
 
   const handleDisconnectFacebookPage = async (pageId: string) => {
-    if (!window.confirm("Disconnect this Facebook Page and its linked Instagram account?")) {
-      return;
-    }
     setDisconnectingFacebookPage(pageId);
     try {
       await disconnectFacebookPage({ pageId });
@@ -369,9 +373,6 @@ export default function SettingsPage() {
   };
 
   const handleDisconnectGoogleCalendar = async () => {
-    if (!window.confirm("Disconnect Google Calendar from this account?")) {
-      return;
-    }
     setIsDisconnectingGoogleCalendar(true);
     try {
       await disconnectGoogleCalendar({});
@@ -392,6 +393,19 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <ConfirmationDialog
+        open={confirmation !== null}
+        title={confirmation?.title}
+        description={confirmation?.description ?? ""}
+        confirmLabel={confirmation?.confirmLabel}
+        destructive={confirmation?.confirmLabel === "Disconnect"}
+        onCancel={() => setConfirmation(null)}
+        onConfirm={() => {
+          const current = confirmation;
+          setConfirmation(null);
+          void current?.onConfirm();
+        }}
+      />
       <div className="flex items-center gap-3">
         <Settings className="h-7 w-7" />
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
@@ -413,7 +427,12 @@ export default function SettingsPage() {
                 </p>
                 <Button
                   variant="outline"
-                  onClick={handleClaimLegacyData}
+                  onClick={() => setConfirmation({
+                    title: "Assign existing records?",
+                    description: "Assign all existing shared messages, templates, appointments, and settings to this account? This can only be done once.",
+                    confirmLabel: "Assign records",
+                    onConfirm: handleClaimLegacyData,
+                  })}
                   disabled={isClaimingLegacyData}
                 >
                   {isClaimingLegacyData ? "Starting..." : "Assign existing records to this account"}
@@ -444,7 +463,12 @@ export default function SettingsPage() {
             </p>
             <Button
               variant="outline"
-              onClick={handleGenerateIntegrationToken}
+              onClick={() => setConfirmation({
+                title: "Generate a new integration token?",
+                description: "Any existing token will stop working immediately.",
+                confirmLabel: "Generate token",
+                onConfirm: handleGenerateIntegrationToken,
+              })}
               disabled={isGeneratingToken}
             >
               {isGeneratingToken ? "Generating..." : "Generate integration token"}
@@ -531,7 +555,12 @@ export default function SettingsPage() {
                   </div>
                   <Button
                     variant="outline"
-                    onClick={() => handleDisconnectFacebookPage(connection.pageId)}
+                    onClick={() => setConfirmation({
+                      title: "Disconnect Facebook Page?",
+                      description: "This will disconnect this Facebook Page and its linked Instagram account.",
+                      confirmLabel: "Disconnect",
+                      onConfirm: () => handleDisconnectFacebookPage(connection.pageId),
+                    })}
                     disabled={disconnectingFacebookPage === connection.pageId}
                   >
                     {disconnectingFacebookPage === connection.pageId
@@ -673,7 +702,12 @@ export default function SettingsPage() {
               </div>
               <Button
                 variant="outline"
-                onClick={handleDisconnectGoogleCalendar}
+                onClick={() => setConfirmation({
+                  title: "Disconnect Google Calendar?",
+                  description: "The app will no longer check availability or add bookings to this calendar.",
+                  confirmLabel: "Disconnect",
+                  onConfirm: handleDisconnectGoogleCalendar,
+                })}
                 disabled={isDisconnectingGoogleCalendar}
               >
                 {isDisconnectingGoogleCalendar ? "Disconnecting..." : "Disconnect"}

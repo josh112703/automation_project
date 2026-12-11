@@ -13,6 +13,7 @@ import { Plus, Trash2, Edit, Save, X } from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import type { Id } from "@/convex/_generated/dataModel";
 import { EmptyState, PageLoading } from "@/components/page-status";
+import { ConfirmationDialog } from "@/components/confirmation-dialog";
 
 export default function TemplatesPage() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
@@ -29,6 +30,7 @@ export default function TemplatesPage() {
   const [previewName, setPreviewName] = useState("Alex");
   const [previewDate, setPreviewDate] = useState("2026-12-11");
   const [previewTime, setPreviewTime] = useState("10:00 AM");
+  const [templateToDelete, setTemplateToDelete] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     triggerKeyword: "",
@@ -111,18 +113,17 @@ export default function TemplatesPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this template?")) {
-      setNotice(null);
-      try {
-        await removeTemplate({ templateId: id as Id<"templates"> });
-        setNotice({ message: "Template deleted successfully.", tone: "success" });
-      } catch (error) {
-        setNotice({
-          message: error instanceof Error ? error.message : "Failed to delete template.",
-          tone: "error",
-        });
-      }
+    setNotice(null);
+    try {
+      await removeTemplate({ templateId: id as Id<"templates"> });
+      setNotice({ message: "Template deleted successfully.", tone: "success" });
+    } catch (error) {
+      setNotice({
+        message: error instanceof Error ? error.message : "Failed to delete template.",
+        tone: "error",
+      });
     }
+    setTemplateToDelete(null);
   };
 
   const startEdit = (template: any) => {
@@ -137,6 +138,17 @@ export default function TemplatesPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <ConfirmationDialog
+        open={templateToDelete !== null}
+        title="Delete template?"
+        description="This template will be permanently removed."
+        confirmLabel="Delete template"
+        destructive
+        onCancel={() => setTemplateToDelete(null)}
+        onConfirm={() => {
+          if (templateToDelete) void handleDelete(templateToDelete);
+        }}
+      />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight">Message Templates</h1>
         <Button onClick={() => setIsCreating(true)}>
@@ -363,7 +375,7 @@ export default function TemplatesPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleDelete(template._id)}
+                        onClick={() => setTemplateToDelete(template._id)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
