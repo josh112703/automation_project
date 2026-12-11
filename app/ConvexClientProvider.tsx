@@ -3,9 +3,19 @@
 import { ConvexReactClient } from "convex/react";
 import { ReactNode, useEffect, useState } from "react";
 import { PageError, PageLoading } from "@/components/page-status";
-import { FirebaseConvexProvider } from "@/components/firebase-auth-provider";
+import {
+  FirebaseConvexProvider,
+  useFirebaseAuth,
+} from "@/components/firebase-auth-provider";
+import {
+  canViewAdminDiagnostics,
+  getDiagnosticMessage,
+  getDiagnosticTitle,
+} from "@/lib/admin-diagnostics";
 
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
+  const { user } = useFirebaseAuth();
+  const canViewDiagnostics = canViewAdminDiagnostics(user);
   const [convex, setConvex] = useState<ConvexReactClient | null>(null);
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
@@ -52,13 +62,13 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
     if (connectionError) {
       return (
         <PageError
-          title="Backend setup required"
-          description={
-            <>
-              This app needs a Convex deployment before sign-in or account creation can work.
-              <span className="mt-2 block">{connectionError}</span>
-            </>
-          }
+          title={getDiagnosticTitle("Backend setup required", user)}
+          description={getDiagnosticMessage(
+            canViewDiagnostics
+              ? `This app needs a Convex deployment before sign-in or account creation can work. ${connectionError}`
+              : connectionError,
+            user
+          )}
         />
       );
     }

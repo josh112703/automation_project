@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/password-input";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { getFirebaseAuthErrorMessage } from "@/lib/firebase-auth-errors";
+import { getDiagnosticMessage } from "@/lib/admin-diagnostics";
 
 type AuthFormProps = {
   mode: "signIn" | "signUp";
@@ -222,7 +223,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               ) : null}
               {configurationError && (
                 <p role="alert" className="text-sm text-destructive">
-                  {configurationError}
+                  {getDiagnosticMessage(configurationError, firebaseUser)}
                 </p>
               )}
               {firebaseUser?.email && !firebaseUser.emailVerified ? null : (

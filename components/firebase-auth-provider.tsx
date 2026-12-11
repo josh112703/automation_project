@@ -21,6 +21,10 @@ import {
 } from "firebase/auth";
 import { api } from "@/convex/_generated/api";
 import { firebaseConfigError, initializeFirebaseAuth } from "@/lib/firebase";
+import {
+  getDiagnosticMessage,
+  getDiagnosticTitle,
+} from "@/lib/admin-diagnostics";
 import { PageError, PageLoading } from "@/components/page-status";
 
 type FirebaseAuthContextValue = {
@@ -33,7 +37,11 @@ type FirebaseAuthContextValue = {
 
 const FirebaseAuthContext = createContext<FirebaseAuthContextValue | null>(null);
 
-function FirebaseAuthStateProvider({ children }: { children: ReactNode }) {
+export function FirebaseAuthStateProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const [auth, setAuth] = useState<Auth | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(!firebaseConfigError);
@@ -187,7 +195,10 @@ function FirebaseUserBootstrap({ children }: { children: ReactNode }) {
 
   if (stateError) {
     return (
-      <PageError title="Authentication unavailable" description={stateError} />
+      <PageError
+        title={getDiagnosticTitle("Authentication unavailable", user)}
+        description={getDiagnosticMessage(stateError, user)}
+      />
     );
   }
 
@@ -206,8 +217,11 @@ function FirebaseUserBootstrap({ children }: { children: ReactNode }) {
   if (!isAuthenticated) {
     return (
       <PageError
-        title="Firebase connection required"
-        description="Convex could not validate your Firebase sign-in. Check that FIREBASE_PROJECT_ID matches the Firebase project configured for this deployment."
+        title={getDiagnosticTitle("Firebase connection required", user)}
+        description={getDiagnosticMessage(
+          "Convex could not validate your Firebase sign-in. Check that FIREBASE_PROJECT_ID matches the Firebase project configured for this deployment.",
+          user
+        )}
       />
     );
   }
@@ -219,8 +233,11 @@ function FirebaseUserBootstrap({ children }: { children: ReactNode }) {
   if (setupState.status === "error") {
     return (
       <PageError
-        title="Account setup failed"
-        description={setupState.message ?? "Could not initialize your account."}
+        title={getDiagnosticTitle("Account setup failed", user)}
+        description={getDiagnosticMessage(
+          setupState.message ?? "Could not initialize your account.",
+          user
+        )}
       />
     );
   }
@@ -236,10 +253,8 @@ export function FirebaseConvexProvider({
   children: ReactNode;
 }) {
   return (
-    <FirebaseAuthStateProvider>
-      <ConvexProviderWithAuth client={client} useAuth={useFirebaseConvexAuth}>
-        <FirebaseUserBootstrap>{children}</FirebaseUserBootstrap>
-      </ConvexProviderWithAuth>
-    </FirebaseAuthStateProvider>
+    <ConvexProviderWithAuth client={client} useAuth={useFirebaseConvexAuth}>
+      <FirebaseUserBootstrap>{children}</FirebaseUserBootstrap>
+    </ConvexProviderWithAuth>
   );
 }

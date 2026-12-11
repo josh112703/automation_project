@@ -9,9 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { getFirebaseAuthErrorMessage } from "@/lib/firebase-auth-errors";
+import { getDiagnosticMessage } from "@/lib/admin-diagnostics";
 
 export function PasswordResetForm() {
-  const { auth, configurationError } = useFirebaseAuth();
+  const { auth, configurationError, user } = useFirebaseAuth();
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
@@ -62,7 +63,7 @@ export function PasswordResetForm() {
             </div>
             {configurationError && (
               <p role="alert" className="text-sm text-destructive">
-                {configurationError}
+                {getDiagnosticMessage(configurationError, user)}
               </p>
             )}
             {notice && (

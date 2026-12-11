@@ -92,6 +92,10 @@ allowlist permits authentication.
 - `auth/unauthorized-domain` means the current app hostname is missing from the
   Firebase project's **Authorized domains** list. Adding `localhost` does not
   authorize a LAN IP address.
+- In production, setup diagnostics are generic for users other than the
+  authenticated, verified admin configured in `lib/admin-diagnostics.ts`. This
+  only controls what diagnostic text is displayed; it is not an authorization
+  check.
 
 See [SETUP.md](./SETUP.md) for Firebase, Convex, Google Calendar, and Meta
 configuration details.
