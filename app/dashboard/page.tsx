@@ -8,22 +8,33 @@ import { MessageSquare, Calendar, FileText, ArrowRight } from "lucide-react";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import { EmptyState, PageError, PageLoading } from "@/components/page-status";
+import { AuthenticatedPage } from "@/components/authenticated-page";
 
 export default function DashboardPage() {
+  return (
+    <AuthenticatedPage>
+      <DashboardContent />
+    </AuthenticatedPage>
+  );
+}
+
+function DashboardContent() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
+  const canLoadAccountData =
+    isAuthenticated && user !== undefined && user !== null;
   const messages = useQuery(
     api.messages.list,
-    isAuthenticated ? { limit: 5 } : "skip"
+    canLoadAccountData ? { limit: 5 } : "skip"
   );
   const totalMessages =
-    useQuery(api.messages.count, isAuthenticated ? {} : "skip") ?? 0;
+    useQuery(api.messages.count, canLoadAccountData ? {} : "skip") ?? 0;
   const appointments = useQuery(
     api.scheduler.list,
-    isAuthenticated ? {} : "skip"
+    canLoadAccountData ? {} : "skip"
   );
   const templates = useQuery(
     api.templates.list,
-    isAuthenticated ? {} : "skip"
+    canLoadAccountData ? {} : "skip"
   );
 
   if (isLoading) {

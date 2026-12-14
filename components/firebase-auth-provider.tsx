@@ -14,6 +14,7 @@ import {
   useMutation,
   type ConvexReactClient,
 } from "convex/react";
+import { usePathname } from "next/navigation";
 import {
   onIdTokenChanged,
   type Auth,
@@ -139,6 +140,14 @@ function useFirebaseConvexAuth() {
 }
 
 function FirebaseUserBootstrap({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const requiresAccount = [
+    "/dashboard",
+    "/profile",
+    "/settings",
+    "/simulator",
+    "/templates",
+  ].includes(pathname);
   const { user, isLoading: firebaseLoading, stateError } = useFirebaseAuth();
   const { isAuthenticated, isLoading: convexLoading } = useConvexAuth();
   const ensureFirebaseUser = useMutation(api.users.ensureFirebaseUser);
@@ -190,15 +199,21 @@ function FirebaseUserBootstrap({ children }: { children: ReactNode }) {
   ]);
 
   if (firebaseLoading) {
-    return <PageLoading label="Checking your sign-in..." />;
+    return requiresAccount ? (
+      <PageLoading label="Checking your sign-in..." />
+    ) : (
+      <>{children}</>
+    );
   }
 
   if (stateError) {
-    return (
+    return requiresAccount ? (
       <PageError
         title={getDiagnosticTitle("Authentication unavailable", user)}
         description={getDiagnosticMessage(stateError, user)}
       />
+    ) : (
+      <>{children}</>
     );
   }
 
@@ -211,11 +226,15 @@ function FirebaseUserBootstrap({ children }: { children: ReactNode }) {
   }
 
   if (convexLoading) {
-    return <PageLoading label="Connecting your account..." />;
+    return requiresAccount ? (
+      <PageLoading label="Connecting your account..." />
+    ) : (
+      <>{children}</>
+    );
   }
 
   if (!isAuthenticated) {
-    return (
+    return requiresAccount ? (
       <PageError
         title={getDiagnosticTitle("Firebase connection required", user)}
         description={getDiagnosticMessage(
@@ -223,15 +242,21 @@ function FirebaseUserBootstrap({ children }: { children: ReactNode }) {
           user
         )}
       />
+    ) : (
+      <>{children}</>
     );
   }
 
   if (!setupState || setupState.uid !== user.uid || setupState.status === "loading") {
-    return <PageLoading label="Preparing your account..." />;
+    return requiresAccount ? (
+      <PageLoading label="Preparing your account..." />
+    ) : (
+      <>{children}</>
+    );
   }
 
   if (setupState.status === "error") {
-    return (
+    return requiresAccount ? (
       <PageError
         title={getDiagnosticTitle("Account setup failed", user)}
         description={getDiagnosticMessage(
@@ -239,6 +264,8 @@ function FirebaseUserBootstrap({ children }: { children: ReactNode }) {
           user
         )}
       />
+    ) : (
+      <>{children}</>
     );
   }
 

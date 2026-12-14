@@ -17,6 +17,7 @@ import { PageLoading } from "@/components/page-status";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { getFirebaseAuthErrorMessage } from "@/lib/firebase-auth-errors";
+import { AuthenticatedPage } from "@/components/authenticated-page";
 
 type Notice = {
   message: string;
@@ -24,6 +25,14 @@ type Notice = {
 };
 
 export default function ProfilePage() {
+  return (
+    <AuthenticatedPage>
+      <ProfileContent />
+    </AuthenticatedPage>
+  );
+}
+
+function ProfileContent() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
   const { auth, user: firebaseUser } = useFirebaseAuth();
   const updateProfile = useMutation(api.users.updateProfile);

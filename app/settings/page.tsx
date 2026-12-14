@@ -12,6 +12,7 @@ import { AlertCircle, CheckCircle2, MessageSquare, Save } from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import { PageLoading } from "@/components/page-status";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { AuthenticatedPage } from "@/components/authenticated-page";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import {
   DEFAULT_BUSINESS_INFO,
@@ -20,21 +21,34 @@ import {
 } from "../../convex/aiSettingsDefaults";
 
 export default function SettingsPage() {
+  return (
+    <AuthenticatedPage>
+      <SettingsContent />
+    </AuthenticatedPage>
+  );
+}
+
+function SettingsContent() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
   const { user: firebaseUser } = useFirebaseAuth();
+  const canLoadAccountData =
+    isAuthenticated && user !== undefined && user !== null;
   const oauthPopup = useRef<Window | null>(null);
-  const settings = useQuery(api.settings.get, isAuthenticated ? {} : "skip");
+  const settings = useQuery(
+    api.settings.get,
+    canLoadAccountData ? {} : "skip"
+  );
   const upsertSettings = useMutation(api.settings.upsert);
   const setIntegrationTokenHash = useMutation(api.settings.setIntegrationTokenHash);
   const facebookConnections = useQuery(
     api.facebook.listConnections,
-    isAuthenticated ? {} : "skip"
+    canLoadAccountData ? {} : "skip"
   );
   const beginFacebookConnection = useMutation(api.facebook.beginConnection);
   const disconnectFacebookPage = useMutation(api.facebook.disconnectPage);
   const googleCalendarConnection = useQuery(
     api.googleCalendarAuth.currentConnection,
-    isAuthenticated ? {} : "skip"
+    canLoadAccountData ? {} : "skip"
   );
   const beginGoogleCalendarConnection = useMutation(
     api.googleCalendarAuth.beginConnection
@@ -42,7 +56,7 @@ export default function SettingsPage() {
   const disconnectGoogleCalendar = useAction(api.googleCalendar.disconnect);
   const legacyClaimStatus = useQuery(
     api.settings.legacyClaimStatus,
-    isAuthenticated ? {} : "skip"
+    canLoadAccountData ? {} : "skip"
   );
   const claimLegacyData = useMutation(api.settings.claimLegacyData);
   const [draft, setDraft] = useState<{

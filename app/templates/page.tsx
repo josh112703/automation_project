@@ -14,10 +14,24 @@ import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import type { Id } from "@/convex/_generated/dataModel";
 import { EmptyState, PageLoading } from "@/components/page-status";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { AuthenticatedPage } from "@/components/authenticated-page";
 
 export default function TemplatesPage() {
+  return (
+    <AuthenticatedPage>
+      <TemplatesContent />
+    </AuthenticatedPage>
+  );
+}
+
+function TemplatesContent() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
-  const templates = useQuery(api.templates.list, isAuthenticated ? {} : "skip");
+  const canLoadAccountData =
+    isAuthenticated && user !== undefined && user !== null;
+  const templates = useQuery(
+    api.templates.list,
+    canLoadAccountData ? {} : "skip"
+  );
   const createTemplate = useMutation(api.templates.create);
   const updateTemplate = useMutation(api.templates.update);
   const removeTemplate = useMutation(api.templates.remove);

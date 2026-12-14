@@ -16,10 +16,15 @@ import {
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
   const { user } = useFirebaseAuth();
   const canViewDiagnostics = canViewAdminDiagnostics(user);
-  const [convex, setConvex] = useState<ConvexReactClient | null>(null);
+  const [convex, setConvex] = useState<ConvexReactClient | null>(() => {
+    const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+    return url ? new ConvexReactClient(url) : null;
+  });
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (convex) return;
+
     let cancelled = false;
 
     async function discoverConvexUrl() {
@@ -56,7 +61,7 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [convex]);
 
   if (!convex) {
     if (connectionError) {

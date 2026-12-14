@@ -26,17 +26,28 @@ import { isAdminDiagnosticsUser } from "@/lib/admin-diagnostics";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { EmptyState, PageLoading } from "@/components/page-status";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { AuthenticatedPage } from "@/components/authenticated-page";
 
 export default function SimulatorPage() {
+  return (
+    <AuthenticatedPage>
+      <SimulatorContent />
+    </AuthenticatedPage>
+  );
+}
+
+function SimulatorContent() {
   const { user, isAuthenticated, isLoading } = useAuthenticatedUser();
   const { user: firebaseUser } = useFirebaseAuth();
+  const canLoadAccountData =
+    isAuthenticated && user !== undefined && user !== null;
   const messages = useQuery(
     api.messages.list,
-    isAuthenticated ? { limit: 50 } : "skip"
+    canLoadAccountData ? { limit: 50 } : "skip"
   );
   const appointments = useQuery(
     api.scheduler.list,
-    isAuthenticated ? {} : "skip"
+    canLoadAccountData ? {} : "skip"
   );
   const sendMessage = useMutation(api.messages.send);
   const processMessage = useAction(api.aiAction.processMessage);
