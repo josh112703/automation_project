@@ -247,6 +247,13 @@
       "skillPath": "skills/convex-verify/SKILL.md",
       "source": "convex/agent-skills",
       "sourceType": "github"
+    },
+    "oil-ui": {
+      "commit": "89ac14c63cfa73977912e0c837eaafd0a29a0752",
+      "computedHash": "a846599bd5ff0e4c3f16f65ac74501a0aa9b595fd09eb92f141748a516b8aae0",
+      "skillPath": "SKILL.md",
+      "source": "oil-oil/oil-ui",
+      "sourceType": "github"
     }
   },
   "version": 2

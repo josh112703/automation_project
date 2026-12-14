@@ -14,11 +14,11 @@ export default function CookiePolicyPage() {
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to AutoMessage
         </Link>
-        <header className="mb-8 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <header className="mb-8 border-b border-border pb-6 sm:pb-8">
+          <div className="mb-3 text-primary">
             <Cookie className="h-6 w-6" />
           </div>
-          <p className="mb-2 text-xs font-mono uppercase tracking-wider text-muted-foreground">Legal</p>
+          <p className="mb-2 text-sm text-muted-foreground">Legal</p>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Cookie Policy</h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             This page explains how AutoMessage uses cookies and browser storage.
@@ -32,7 +32,7 @@ export default function CookiePolicyPage() {
             ["Analytics and advertising", "AutoMessage is not presented as using advertising or optional analytics cookies. If optional tracking is added later, this policy will be updated before it is enabled and appropriate consent controls will be provided where required."],
             ["Managing cookies", "You can delete or block cookies through your browser settings. Blocking essential authentication or OAuth cookies may prevent sign-in or integration connections."],
           ].map(([title, body]) => (
-            <section key={title} className="rounded-xl border border-border bg-card p-6 sm:p-8">
+            <section key={title} className="border-t border-border py-6 sm:py-8">
               <h2 className="text-lg font-semibold">{title}</h2>
               <p className="mt-4 text-sm leading-7 text-muted-foreground">{body}</p>
             </section>

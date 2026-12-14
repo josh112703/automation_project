@@ -212,26 +212,17 @@ export default function SimulatorPage() {
           }
         }}
       />
-      <h1 className="text-3xl font-bold tracking-tight">Message Simulator</h1>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Tips</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground space-y-2">
-          <p>• Set up templates in the Templates page</p>
-          <p>• Configure AI instructions in Settings</p>
-          <p>• Test different message types</p>
-          <p>• Watch for automated AI responses</p>
-        </CardContent>
-      </Card>
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight">Test a conversation</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Preview a customer message and the reply your settings would send.</p>
+      </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Chat Simulator */}
         <div className="lg:col-span-2 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Chat Simulator</CardTitle>
+              <CardTitle>Enter a test message</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               {/* Message Input */}
@@ -322,8 +313,8 @@ export default function SimulatorPage() {
                       <div
                         className={`max-w-[70%] rounded-lg p-3 ${
                           message.direction === "incoming"
-                            ? "bg-card text-card-foreground border border-border shadow-sm"
-                            : "bg-primary text-primary-foreground shadow-sm"
+                            ? "bg-card text-card-foreground border border-border"
+                            : "bg-primary text-primary-foreground"
                         }`}
                       >
                         <div className="flex items-center space-x-2 mb-1">

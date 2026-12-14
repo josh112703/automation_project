@@ -149,11 +149,14 @@ export default function TemplatesPage() {
           if (templateToDelete) void handleDelete(templateToDelete);
         }}
       />
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold tracking-tight">Message Templates</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Saved replies</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Create replies for common questions and choose when to use them.</p>
+        </div>
         <Button onClick={() => setIsCreating(true)}>
           <Plus className="mr-2 h-4 w-4" />
-          New Template
+          New reply
         </Button>
       </div>
 

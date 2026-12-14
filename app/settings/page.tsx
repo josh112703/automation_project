@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { AlertCircle, CheckCircle2, MessageSquare, Save, Settings } from "lucide-react";
+import { AlertCircle, CheckCircle2, MessageSquare, Save } from "lucide-react";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import { PageLoading } from "@/components/page-status";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
@@ -496,10 +496,10 @@ export default function SettingsPage() {
           void current?.onConfirm();
         }}
       />
-      <div className="flex items-center gap-3">
-        <Settings className="h-7 w-7" />
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-      </div>
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Connect your accounts and choose how messages and appointments are handled.</p>
+      </header>
 
       <Card>
         <CardHeader>

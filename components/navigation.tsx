@@ -48,11 +48,11 @@ export function Navigation() {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border/50 bg-background/95 backdrop-blur-sm">
-      <div className="mx-auto max-w-[1680px] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex h-14 items-center justify-between gap-4 sm:h-16">
-          <Link href={user ? "/dashboard" : "/"} className="group flex shrink-0 items-center gap-3">
-            <BrandMark className="h-8 w-8 text-primary transition-transform duration-200 group-hover:-rotate-3" />
-            <span className="text-[15px] font-semibold tracking-[-0.025em]">AutoMessage</span>
+          <Link href={user ? "/dashboard" : "/"} className="flex shrink-0 items-center gap-2.5">
+            <BrandMark className="h-8 w-8 text-primary" />
+            <span className="text-[15px] font-semibold tracking-tight">AutoMessage</span>
           </Link>
           {user ? (
             <button
@@ -61,7 +61,7 @@ export function Navigation() {
               aria-expanded={menuOpen}
               aria-controls="primary-navigation"
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-background shadow-xs sm:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-background sm:hidden"
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -85,13 +85,13 @@ export function Navigation() {
                       onClick={() => setMenuOpen(false)}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-2 border-b-2 px-1 py-2.5 text-sm font-medium transition-colors whitespace-nowrap",
+                        "flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors whitespace-nowrap",
                         isActive
-                          ? "border-primary text-foreground"
-                          : "border-transparent text-muted-foreground hover:text-foreground"
+                          ? "bg-muted text-foreground"
+                          : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                       )}
                     >
-                      <Icon className="h-4 w-4" />
+                      <Icon className="h-4 w-4" aria-hidden="true" />
                       <span>{item.label}</span>
                     </Link>
                   );
@@ -148,7 +148,7 @@ export function Navigation() {
             ) : pathname !== "/login" && pathname !== "/signup" ? (
               <Link
                 href="/login"
-                className="flex items-center space-x-2 px-4 py-2 rounded-md border border-border bg-background text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent"
+                className="flex h-10 items-center space-x-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent"
               >
                 <span>Login</span>
               </Link>

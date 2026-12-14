@@ -8,7 +8,6 @@ import {
   MessageSquare,
   Play,
   RotateCcw,
-  Sparkles,
 } from "lucide-react";
 
 type ScenarioKey = "booking" | "template" | "hours";
@@ -24,41 +23,37 @@ const SCENARIOS: Record<
     routeLabel: string;
     calendarCheck: string;
     reply: string;
-    status: string;
   }
 > = {
   booking: {
-    label: "Slot booking",
+    label: "Book an appointment",
     channel: "Messenger",
     sender: "maya.chen",
     time: "09:42",
     incoming: "Hi, do you have anything open tomorrow at 10:00 AM?",
-    routeLabel: "AI + Google Calendar",
-    calendarCheck: "10:00–10:30 · Available",
-    reply: "Tomorrow at 10:00 AM is open. I've booked your 30-minute slot and added it to the calendar.",
-    status: "Scheduled",
+    routeLabel: "Appointment booking",
+    calendarCheck: "10:00-10:30, available",
+    reply: "Tomorrow at 10:00 AM is available. Would you like me to book it?",
   },
   template: {
-    label: "Template match",
+    label: "Saved reply",
     channel: "Instagram",
     sender: "@arjun_k",
     time: "11:15",
     incoming: "hello",
-    routeLabel: "Template: Welcome",
+    routeLabel: "Saved reply: Welcome",
     calendarCheck: "No calendar action needed",
     reply: "Hello Arjun! How can we help you today?",
-    status: "Replied",
   },
   hours: {
-    label: "Outside hours",
+    label: "Outside business hours",
     channel: "Web",
     sender: "alex@studio.co",
     time: "19:08",
     incoming: "Can I book a consultation for 8:30 PM tonight?",
-    routeLabel: "AI + Operating Hours (09:00–17:00)",
-    calendarCheck: "20:30 · Outside operating hours",
-    reply: "Our hours are 09:00–17:00. The next open 30-minute slot is tomorrow at 09:00 AM—would you like me to reserve it?",
-    status: "Replied",
+    routeLabel: "Business hours: 09:00-17:00",
+    calendarCheck: "Outside business hours",
+    reply: "We are closed now. I can help you book during our business hours, 9:00 AM to 5:00 PM.",
   },
 };
 
@@ -79,31 +74,25 @@ export function LandingPreview() {
   };
 
   return (
-    <div className="relative w-full overflow-hidden rounded-[1.25rem] border border-border bg-card text-card-foreground shadow-[0_24px_60px_-30px_rgba(32,27,46,0.38)]">
-      <div className="border-b border-border bg-[#f2efff] px-4 py-2.5">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            </span>
-            Live sample
+    <div className="relative w-full overflow-hidden rounded-lg bg-card text-card-foreground ring-1 ring-border">
+      <div className="border-b border-border px-4 py-3 sm:px-5">
+        <div className="mb-2 flex items-center justify-between">
+          <div className="text-sm font-semibold text-foreground">
+            Example conversation
           </div>
-          <span className="rounded-full border border-border bg-card px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-            No real data
-          </span>
+          <span className="text-xs text-muted-foreground">Example</span>
         </div>
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-white/70 p-1">
+        <div className="flex gap-5 overflow-x-auto border-b border-border sm:gap-7">
           {(Object.keys(SCENARIOS) as ScenarioKey[]).map((key) => (
             <button
               key={key}
               type="button"
               aria-pressed={active === key}
               onClick={() => selectScenario(key)}
-              className={`min-h-9 rounded-lg px-2 text-[11px] font-bold leading-tight transition-all sm:text-xs ${
+              className={`min-h-10 shrink-0 border-b-2 px-1 text-xs font-medium leading-tight transition-colors ${
                 active === key
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent/70 hover:text-accent-foreground"
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               {SCENARIOS[key].label}
@@ -112,14 +101,14 @@ export function LandingPreview() {
         </div>
       </div>
 
-      <div className="p-4 sm:p-4">
-        <div className="mb-3 flex items-center justify-between border-b border-border pb-2.5">
+      <div className="p-4 sm:p-5">
+        <div className="mb-3 flex items-center justify-between pb-2.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <MessageSquare className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-sm font-bold">{scenario.sender}</p>
+              <p className="text-sm font-semibold">{scenario.sender}</p>
               <p className="text-[11px] text-muted-foreground">{scenario.channel}</p>
             </div>
           </div>
@@ -129,8 +118,8 @@ export function LandingPreview() {
           </span>
         </div>
 
-        <div className="min-h-[180px] sm:min-h-[190px]">
-          <div className="mr-10 rounded-2xl rounded-tl-md border border-border bg-muted/45 px-3.5 py-3 text-sm leading-6">
+        <div className="min-h-[100px] sm:min-h-[132px]">
+          <div className="mr-10 max-w-[34rem] rounded-lg bg-muted/70 px-3.5 py-3 text-sm leading-6">
             {scenario.incoming}
           </div>
 
@@ -140,7 +129,7 @@ export function LandingPreview() {
                 {[0, 1, 2].map((dot) => (
                   <span
                     key={dot}
-                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary"
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary motion-reduce:animate-none"
                     style={{ animationDelay: `${dot * 120}ms` }}
                   />
                 ))}
@@ -151,16 +140,13 @@ export function LandingPreview() {
           {runState === "complete" && (
             <div aria-live="polite" className="mt-3 space-y-2">
               <div className="ml-10 flex justify-end">
-                <div className="max-w-[88%] rounded-2xl rounded-tr-md bg-primary px-3.5 py-3 text-sm leading-6 text-primary-foreground">
+                <div className="max-w-[88%] rounded-lg bg-primary px-3.5 py-3 text-sm leading-6 text-primary-foreground">
                   {scenario.reply}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-1.5">
-                <span className="inline-flex max-w-full items-start gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-bold text-muted-foreground [overflow-wrap:anywhere]">
-                  <Sparkles className="h-3 w-3 text-primary" />
-                  {scenario.routeLabel}
-                </span>
-                <span className="inline-flex max-w-full items-start gap-1 rounded-full border border-border bg-secondary px-2.5 py-1 text-[10px] font-bold text-secondary-foreground [overflow-wrap:anywhere]">
+              <div className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                <span>Handled by: {scenario.routeLabel}</span>
+                <span className="inline-flex items-center gap-1">
                   {active === "template" ? <Check className="h-3 w-3" /> : <Calendar className="h-3 w-3" />}
                   {scenario.calendarCheck}
                 </span>
@@ -169,7 +155,7 @@ export function LandingPreview() {
           )}
         </div>
 
-        <div className="mt-2 flex items-center gap-3 border-t border-border pt-2.5">
+        <div className="mt-2 flex items-center gap-3 border-t border-border pt-3">
           <button
             type="button"
             aria-pressed={runState === "running"}
@@ -181,10 +167,10 @@ export function LandingPreview() {
                 setRunState("running");
               }
             }}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-wait disabled:opacity-70"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-wait disabled:opacity-70"
           >
             {runState === "idle" && <><Play className="h-4 w-4" /> Run sample</>}
-            {runState === "running" && "Processing…"}
+            {runState === "running" && "Processing..."}
             {runState === "complete" && <><RotateCcw className="h-4 w-4" /> Reset sample</>}
           </button>
         </div>

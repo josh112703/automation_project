@@ -66,11 +66,11 @@ export default function PrivacyPolicyPage() {
           Back to AutoMessage
         </Link>
 
-        <header className="mb-8 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <header className="mb-8 border-b border-border pb-6 sm:pb-8">
+          <div className="mb-3 text-primary">
             <ShieldCheck className="h-6 w-6" />
           </div>
-          <p className="mb-2 text-xs font-mono uppercase tracking-wider text-muted-foreground">
+          <p className="mb-2 text-sm text-muted-foreground">
             Legal
           </p>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Privacy Policy</h1>
@@ -82,7 +82,7 @@ export default function PrivacyPolicyPage() {
 
         <div className="space-y-4">
           {sections.map((section, index) => (
-            <section key={section.title} className="rounded-xl border border-border bg-card p-6 sm:p-8">
+            <section key={section.title} className="border-t border-border py-6 sm:py-8">
               <h2 className="text-lg font-semibold">
                 <span className="mr-2 font-mono text-xs text-primary">{String(index + 1).padStart(2, "0")}</span>
                 {section.title}
@@ -97,7 +97,7 @@ export default function PrivacyPolicyPage() {
             </section>
           ))}
 
-          <section className="rounded-xl border border-border bg-card p-6 sm:p-8">
+          <section className="border-t border-border py-6 sm:py-8">
             <h2 className="text-lg font-semibold">Questions or requests</h2>
             <p className="mt-4 text-sm leading-7 text-muted-foreground">
               For privacy questions or data requests, contact the organization that operates your AutoMessage account or use the support details supplied for this service.

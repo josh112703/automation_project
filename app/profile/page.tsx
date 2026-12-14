@@ -15,7 +15,6 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/password-input";
 import { PageLoading } from "@/components/page-status";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
-import { User } from "lucide-react";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { getFirebaseAuthErrorMessage } from "@/lib/firebase-auth-errors";
 
@@ -139,15 +138,12 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6">
-      <div className="flex items-center gap-3">
-        <User className="h-7 w-7" aria-hidden="true" />
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Profile</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your account details and password.
-          </p>
-        </div>
-      </div>
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight">Profile</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Manage your account details and password.
+        </p>
+      </header>
 
       <Card>
         <CardHeader>

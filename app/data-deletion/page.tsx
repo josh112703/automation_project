@@ -14,11 +14,11 @@ export default function DataDeletionPage() {
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to AutoMessage
         </Link>
-        <header className="mb-8 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <header className="mb-8 border-b border-border pb-6 sm:pb-8">
+          <div className="mb-3 text-primary">
             <DatabaseZap className="h-6 w-6" />
           </div>
-          <p className="mb-2 text-xs font-mono uppercase tracking-wider text-muted-foreground">Privacy</p>
+          <p className="mb-2 text-sm text-muted-foreground">Privacy</p>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Data Deletion</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             How to disconnect provider integrations and request deletion of your account data.
@@ -32,7 +32,7 @@ export default function DataDeletionPage() {
             ["3. Request verification", "The operator may verify account ownership before processing the request. The operator should confirm completion by email and explain any legal or security records that must be retained."],
             ["What is deleted", "A completed request should delete or anonymize the account, templates, settings, messages, appointments, integration connections, and stored provider tokens where legally and technically permissible. Limited records may be retained when required for security, fraud prevention, accounting, or legal obligations."],
           ].map(([title, body]) => (
-            <section key={title} className="rounded-xl border border-border bg-card p-6 sm:p-8">
+            <section key={title} className="border-t border-border py-6 sm:py-8">
               <h2 className="text-lg font-semibold">{title}</h2>
               <p className="mt-4 text-sm leading-7 text-muted-foreground">{body}</p>
             </section>

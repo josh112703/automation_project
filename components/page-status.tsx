@@ -9,7 +9,7 @@ export function PageLoading({ label = "Loading..." }: { label?: string }) {
       className="flex min-h-[50vh] items-center justify-center px-4"
     >
       <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-foreground" />
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none" />
         {label}
       </div>
     </div>
@@ -27,7 +27,7 @@ export function PageError({
     <div className="mx-auto flex min-h-[50vh] max-w-xl items-center p-6">
       <div
         role="alert"
-        className="w-full rounded-xl border border-destructive/30 bg-destructive/5 p-5"
+        className="w-full rounded-lg border border-destructive/30 bg-destructive/5 p-5"
       >
         <div className="flex items-start gap-3">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />

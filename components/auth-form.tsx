@@ -177,13 +177,13 @@ export function AuthForm({ mode }: AuthFormProps) {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="mb-4 inline-flex">
-            <BrandMark className="h-16 w-16 drop-shadow-[0_12px_18px_rgba(99,70,216,0.18)]" />
+            <BrandMark className="h-14 w-14 text-primary" />
           </div>
           <h1 className="text-3xl font-bold text-foreground">AutoMessage</h1>
           <p className="text-muted-foreground mt-2">Automated messaging &amp; scheduling</p>
         </div>
 
-        <Card className="shadow-xl border border-border bg-card">
+        <Card className="border border-border bg-card">
           <CardHeader className="space-y-1 pb-6">
             <CardTitle className="text-2xl font-bold text-center text-card-foreground">
               {isSignUp ? "Create your account" : "Welcome back"}
@@ -305,7 +305,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               )}
               <Button
                 type="submit"
-                className="w-full h-11 font-medium shadow-sm"
+                className="w-full h-11 font-medium"
                 disabled={
                   isSubmitting || authLoading || Boolean(configurationError)
                 }

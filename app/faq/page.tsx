@@ -26,11 +26,11 @@ export default function FAQPage() {
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to AutoMessage
         </Link>
-        <header className="mb-8 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <header className="mb-8 border-b border-border pb-6 sm:pb-8">
+          <div className="mb-3 text-primary">
             <CircleHelp className="h-6 w-6" />
           </div>
-          <p className="mb-2 text-xs font-mono uppercase tracking-wider text-muted-foreground">Help</p>
+          <p className="mb-2 text-sm text-muted-foreground">Help</p>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Frequently Asked Questions</h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Setup, integrations, scheduling, security, and account privacy.
@@ -38,7 +38,7 @@ export default function FAQPage() {
         </header>
         <div className="space-y-3">
           {faqs.map(([question, answer], index) => (
-            <details key={question} className="group rounded-xl border border-border bg-card px-5 py-4 shadow-sm open:py-5">
+            <details key={question} className="group border-b border-border py-4 first:border-t open:py-5">
               <summary className="cursor-pointer list-none text-sm font-semibold text-foreground marker:hidden">
                 <span className="mr-2 font-mono text-xs text-primary">{String(index + 1).padStart(2, "0")}</span>
                 {question}

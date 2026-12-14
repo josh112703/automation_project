@@ -3,7 +3,8 @@
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MessageSquare, Calendar, FileText, Activity } from "lucide-react";
+import Link from "next/link";
+import { MessageSquare, Calendar, FileText, ArrowRight } from "lucide-react";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useAuthenticatedUser } from "@/components/use-authenticated-user";
 import { EmptyState, PageError, PageLoading } from "@/components/page-status";
@@ -55,11 +56,24 @@ export default function DashboardPage() {
   const recentMessages = messages?.slice(0, 5) ?? [];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="mt-1 text-sm text-muted-foreground">A quick look at your messages, appointments, and saved replies.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/simulator" className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium transition-colors hover:bg-muted">
+            Try a conversation <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link href="/templates" className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+            Manage replies
+          </Link>
+        </div>
+      </header>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Messages</CardTitle>
@@ -93,16 +107,6 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">System Status</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">Active</div>
-            <p className="text-xs text-muted-foreground">All systems operational</p>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Recent Messages */}
