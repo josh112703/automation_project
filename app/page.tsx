@@ -5,21 +5,21 @@ import { LandingPreview } from "@/components/landing-preview";
 const steps = [
   {
     number: "01",
-    title: "Connect your channels",
+    title: "Connect your accounts",
     description:
-      "Sign in with Facebook to link your Messenger Page and Instagram Business account, then connect your primary Google Calendar.",
+      "Link your Facebook and Instagram accounts, then connect the Google Calendar you use for appointments.",
   },
   {
     number: "02",
-    title: "Set rules and templates",
+    title: "Choose how it should respond",
     description:
-      "Define operating hours, slot duration, keyword templates with dynamic placeholders, and custom AI instructions.",
+      "Set your business hours, appointment length, and ready-made replies. You can also add instructions for AI replies.",
   },
   {
     number: "03",
-    title: "Test and go live",
+    title: "Try it, then go live",
     description:
-      "Run sample conversations in the built-in simulator before incoming customer messages book directly onto your calendar.",
+      "Try a sample conversation to see how it works. When you’re ready, customer messages can book appointments on your calendar.",
   },
 ];
 
@@ -52,66 +52,92 @@ const capabilities = [
 
 export default function Home() {
   return (
-    <div className="bg-background text-foreground">
+    <div className="bg-transparent text-foreground">
       {/* Hero */}
-      <section className="border-b border-border">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
-                Messaging &amp; Appointment Automation
+      <section className="border-b border-border bg-background">
+        <div className="relative mx-auto max-w-[1680px] px-4 sm:px-6 lg:px-8">
+          <div className="grid min-h-0 grid-cols-1 items-center gap-10 py-10 sm:py-14 lg:min-h-[540px] lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:py-16 xl:gap-16">
+            <div className="flex min-w-0 flex-col justify-center lg:py-8">
+              <p className="mb-5 text-sm font-medium text-muted-foreground">
+                Messaging and appointment booking
               </p>
-              <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground leading-[1.1]">
-                Customer messages answered. Calendar slots booked.
+              <h1 className="max-w-[680px] text-[clamp(2.25rem,7vw,2.9rem)] font-bold leading-[1.04] tracking-[-0.035em] sm:text-[3.5rem] lg:text-[3.75rem] xl:text-[4.5rem]">
+                Turn every
+                <span className="text-primary"> chat</span> into a booking.
               </h1>
-              <p className="text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
-                AutoMessage connects your Facebook Messenger Pages, Instagram Business
-                account, and Google Calendar. Incoming inquiries are matched against your
-                templates or handled by AI within your operating hours.
+              <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground sm:text-lg">
+                Reply to Facebook and Instagram messages and book appointments in Google Calendar.
               </p>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
                   href="/signup"
-                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors bg-primary text-primary-foreground shadow hover:bg-primary/90 h-10 px-8"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                 >
-                  Create account
+                  Start for free
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-8"
+                  className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-transparent px-5 text-sm font-medium transition-colors hover:bg-muted"
                 >
                   Sign in
                 </Link>
               </div>
             </div>
 
-            <div className="lg:col-span-6">
-              <LandingPreview />
+            <div className="flex min-w-0 flex-col justify-center">
+              <div className="relative z-10 w-full">
+                <LandingPreview />
+              </div>
+              <div className="relative z-10 mt-3 hidden w-fit max-w-full items-center gap-3 border-t border-border pt-3 xl:flex">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
+                  <Calendar className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-xs text-muted-foreground">Next slot</p>
+                  <p className="text-sm font-bold">Tomorrow · 10:00 AM</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
+      {/* Channel strip */}
+      <section className="border-b border-border bg-muted/50">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-5 text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground sm:justify-between sm:px-6">
+          <span>One calm place for</span>
+          <span className="text-foreground">Messenger</span>
+          <span className="text-foreground">Instagram</span>
+          <span className="text-foreground">Google Calendar</span>
+          <span className="text-foreground">AI replies</span>
+        </div>
+      </section>
+
       {/* Workflow */}
-      <section className="border-b border-border bg-muted/30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
-          <div className="mb-10 max-w-xl">
-            <h2 className="text-2xl font-bold tracking-tight">How it works</h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Three steps from connecting OAuth accounts to automated scheduling.
+      <section className="border-b border-border">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+          <div className="mb-12 grid gap-5 sm:grid-cols-[1fr_0.75fr] sm:items-end">
+            <div>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-primary">The flow</p>
+              <h2 className="max-w-xl text-3xl font-black tracking-[-0.03em] sm:text-5xl">
+                Set it up once. Let it handle bookings.
+              </h2>
+            </div>
+            <p className="text-sm leading-7 text-muted-foreground sm:justify-self-end sm:max-w-sm">
+              Connect your accounts, choose how replies and bookings should work, then try a sample conversation.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {steps.map((step) => (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {steps.map((step, index) => (
               <div
                 key={step.number}
-                className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-2.5"
+                className="border-t-2 border-primary/35 bg-card p-6 sm:p-7"
               >
-                <span className="font-mono text-xs text-primary font-semibold">
+                <span className="inline-flex h-10 w-10 items-center justify-center bg-muted font-mono text-sm font-semibold text-primary">
                   {step.number}
                 </span>
-                <h3 className="text-base font-semibold text-foreground">
+                <h3 className="mt-7 text-lg font-bold text-foreground">
                   {step.title}
                 </h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
@@ -134,16 +160,18 @@ export default function Home() {
               Every piece maps directly to your dashboard, templates, and settings.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-border border border-border rounded-xl overflow-hidden shadow-sm">
-            {capabilities.map((item) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {capabilities.map((item, index) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.title}
-                  className="bg-card p-6 sm:p-8 space-y-3"
+                  className="space-y-3 border border-border bg-card p-6 sm:p-8"
                 >
-                  <div className="flex items-center gap-2.5 text-foreground">
-                    <Icon className="h-4 w-4 text-primary" />
+                  <div className="flex items-center gap-3 text-foreground">
+                    <span className="flex h-9 w-9 items-center justify-center bg-muted text-primary">
+                      <Icon className="h-4 w-4" />
+                    </span>
                     <h3 className="font-semibold">{item.title}</h3>
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">
@@ -157,13 +185,25 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-background">
+      <footer className="bg-transparent">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-2 font-medium text-foreground">
             <MessageSquare className="h-4 w-4" />
             <span>AutoMessage</span>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:justify-end">
+            <Link href="/faq" className="hover:text-foreground transition-colors">
+              FAQ
+            </Link>
+            <Link href="/contact" className="hover:text-foreground transition-colors">
+              Contact
+            </Link>
+            <Link href="/privacy-policy" className="hover:text-foreground transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/terms-of-service" className="hover:text-foreground transition-colors">
+              Terms of Service
+            </Link>
             <Link href="/login" className="hover:text-foreground transition-colors">
               Sign in
             </Link>

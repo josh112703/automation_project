@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { BrandMark } from "@/components/brand-mark";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -46,14 +47,12 @@ export function Navigation() {
   };
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-border/80 bg-card/95 shadow-[0_6px_18px_-16px_rgba(0,0,0,0.45)] backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between h-16 gap-4">
-          <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2.5 shrink-0">
-            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background shadow-xs">
-              <MessageSquare className="h-4 w-4" />
-            </span>
-            <span className="font-bold text-lg tracking-tight">AutoMessage</span>
+    <nav className="sticky top-0 z-50 border-b border-border/50 bg-background/95 backdrop-blur-sm">
+      <div className="mx-auto max-w-[1680px] px-4 sm:px-6 lg:px-8">
+        <div className="flex h-14 items-center justify-between gap-4 sm:h-16">
+          <Link href={user ? "/dashboard" : "/"} className="group flex shrink-0 items-center gap-3">
+            <BrandMark className="h-8 w-8 text-primary transition-transform duration-200 group-hover:-rotate-3" />
+            <span className="text-[15px] font-semibold tracking-[-0.025em]">AutoMessage</span>
           </Link>
           {user ? (
             <button
@@ -69,7 +68,7 @@ export function Navigation() {
           ) : null}
           <div
             id="primary-navigation"
-            className={cn("items-center gap-1", user ? "hidden sm:flex" : "flex")}
+            className={cn("items-center gap-5", user ? "hidden sm:flex" : "flex")}
           >
             {user ? (
               <>
@@ -86,13 +85,13 @@ export function Navigation() {
                       onClick={() => setMenuOpen(false)}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-2 px-2.5 py-2 rounded-md text-base font-medium transition-colors whitespace-nowrap",
+                        "flex items-center gap-2 border-b-2 px-1 py-2.5 text-sm font-medium transition-colors whitespace-nowrap",
                         isActive
-                            ? "bg-primary text-primary-foreground shadow-xs"
-                          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                          ? "border-primary text-foreground"
+                          : "border-transparent text-muted-foreground hover:text-foreground"
                       )}
                     >
-                      <Icon className="h-5 w-5" />
+                      <Icon className="h-4 w-4" />
                       <span>{item.label}</span>
                     </Link>
                   );
@@ -104,7 +103,7 @@ export function Navigation() {
                     aria-expanded={accountMenuOpen}
                     aria-haspopup="menu"
                     onClick={() => setAccountMenuOpen((open) => !open)}
-                    className="flex items-center gap-1.5 rounded-md px-2.5 py-2 text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                   >
                     <User className="h-5 w-5" />
                     <span className="max-w-36 truncate">{user.name || user.email || "Account"}</span>

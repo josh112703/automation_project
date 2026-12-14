@@ -1,49 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafafa;
-  --foreground: #09090b;
+  --background: #faf9f7;
+  --foreground: #201b2e;
   --card: #ffffff;
-  --card-foreground: #09090b;
+  --card-foreground: #201b2e;
   --popover: #ffffff;
-  --popover-foreground: #09090b;
-  --primary: #111111;
+  --popover-foreground: #201b2e;
+  --primary: #6346d8;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #09090b;
+  --secondary: #dbf7e7;
+  --secondary-foreground: #176044;
+  --muted: #eeeafa;
+  --muted-foreground: #716a81;
+  --accent: #ffe1d2;
+  --accent-foreground: #8b3a18;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e4e4e7;
-  --input: #d4d4d8;
-  --ring: #18181b;
+  --border: #e7e4df;
+  --input: #cbc2df;
+  --ring: #6346d8;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #09090b;
-    --foreground: #fafafa;
-    --card: #111113;
-    --card-foreground: #fafafa;
-    --popover: #111113;
-    --popover-foreground: #fafafa;
-    --primary: #fafafa;
-    --primary-foreground: #09090b;
-    --secondary: #18181b;
-    --secondary-foreground: #fafafa;
-    --muted: #18181b;
-    --muted-foreground: #a1a1aa;
-    --accent: #27272a;
-    --accent-foreground: #fafafa;
+    --background: #191529;
+    --foreground: #fbf9ff;
+    --card: #24203a;
+    --card-foreground: #fbf9ff;
+    --popover: #24203a;
+    --popover-foreground: #fbf9ff;
+    --primary: #b69cff;
+    --primary-foreground: #191529;
+    --secondary: #18372d;
+    --secondary-foreground: #b9eed1;
+    --muted: #2c2744;
+    --muted-foreground: #bcb5cf;
+    --accent: #55372f;
+    --accent-foreground: #ffd1bd;
     --destructive: #ef4444;
     --destructive-foreground: #ffffff;
-    --border: #27272a;
-    --input: #3f3f46;
-    --ring: #d4d4d8;
+    --border: #303a50;
+    --input: #3b465e;
+    --ring: #9fb1ff;
   }
+
 }
 
 @theme inline {
@@ -76,7 +77,8 @@
   }
 
   body {
-    background: var(--background);
+    background-color: var(--background);
+    background-image: none;
     color: var(--foreground);
     font-family: var(--font-sans), Arial, Helvetica, sans-serif;
   }

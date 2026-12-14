@@ -15,7 +15,7 @@ import { FirebaseError } from "firebase/app";
 import { useConvexAuth } from "convex/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { MessageSquare } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -173,11 +173,11 @@ export function AuthForm({ mode }: AuthFormProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted p-4">
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 sm:p-8">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary text-primary-foreground rounded-2xl shadow-lg mb-4">
-            <MessageSquare className="h-8 w-8" />
+          <div className="mb-4 inline-flex">
+            <BrandMark className="h-16 w-16 drop-shadow-[0_12px_18px_rgba(99,70,216,0.18)]" />
           </div>
           <h1 className="text-3xl font-bold text-foreground">AutoMessage</h1>
           <p className="text-muted-foreground mt-2">Automated messaging &amp; scheduling</p>
@@ -332,6 +332,19 @@ export function AuthForm({ mode }: AuthFormProps) {
                   {isSignUp ? "Sign in" : "Create account"}
                 </Link>
               </p>
+              {isSignUp && (
+                <p className="text-xs text-center leading-relaxed text-muted-foreground">
+                  By creating an account, you agree to the{" "}
+                  <Link href="/terms-of-service" className="font-medium text-primary hover:underline">
+                    Terms of Service
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/privacy-policy" className="font-medium text-primary hover:underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
+              )}
             </form>
           </CardContent>
         </Card>
