@@ -41,12 +41,96 @@ function isAiResponse(value: unknown): value is AiResponse {
   );
 }
 
-function isGeminiQuotaError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  return (
-    /\b429\b|too many requests|quota exceeded|rate limit/i.test(message) &&
-    /gemini|generativelanguage|generate_content|quota|rate limit/i.test(message)
-  );
+class AiProvidersUnavailableError extends Error {
+  constructor() {
+    super("All configured AI providers are temporarily unavailable.");
+    this.name = "AiProvidersUnavailableError";
+  }
+}
+
+async function generateOpenRouterFree(apiKey: string, prompt: string) {
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "openrouter/free",
+      messages: [{ role: "user", content: prompt }],
+      response_format: { type: "json_object" },
+      provider: { require_parameters: true },
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`OpenRouter free model request failed with status ${response.status}.`);
+  }
+
+  const result: unknown = await response.json();
+  if (typeof result !== "object" || result === null) {
+    throw new Error("OpenRouter free model returned an invalid response.");
+  }
+  const choices = (result as Record<string, unknown>).choices;
+  if (!Array.isArray(choices) || choices.length === 0) {
+    throw new Error("OpenRouter free model returned no response choices.");
+  }
+  const firstChoice = choices[0];
+  if (typeof firstChoice !== "object" || firstChoice === null) {
+    throw new Error("OpenRouter free model returned an invalid response choice.");
+  }
+  const message = (firstChoice as Record<string, unknown>).message;
+  if (typeof message !== "object" || message === null) {
+    throw new Error("OpenRouter free model returned no message.");
+  }
+  const content = (message as Record<string, unknown>).content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw new Error("OpenRouter free model returned empty content.");
+  }
+  return content;
+}
+
+async function generateZaiFallback(apiKey: string, prompt: string) {
+  const response = await fetch("https://api.z.ai/api/paas/v4/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      model: "glm-4.7-flash",
+      messages: [{ role: "user", content: prompt }],
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Z.AI fallback request failed with status ${response.status}.`);
+  }
+
+  const result: unknown = await response.json();
+  if (typeof result !== "object" || result === null) {
+    throw new Error("Z.AI fallback returned an invalid response.");
+  }
+  const choices = (result as Record<string, unknown>).choices;
+  if (!Array.isArray(choices) || choices.length === 0) {
+    throw new Error("Z.AI fallback returned no response choices.");
+  }
+  const firstChoice = choices[0];
+  if (typeof firstChoice !== "object" || firstChoice === null) {
+    throw new Error("Z.AI fallback returned an invalid response choice.");
+  }
+  const message = (firstChoice as Record<string, unknown>).message;
+  if (typeof message !== "object" || message === null) {
+    throw new Error("Z.AI fallback returned no message.");
+  }
+  const content = (message as Record<string, unknown>).content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw new Error("Z.AI fallback returned empty content.");
+  }
+  return content;
 }
 
 function isValidBookingDetails(
@@ -276,16 +360,6 @@ export const processMessageForOwner = internalAction({
       return { action: "template", response: responseText };
     }
 
-    // Prepare context for Gemini
-    // Call Gemini API
-    const apiKey = env.GEMINI_API_KEY;
-    if (!apiKey) {
-      throw new Error(
-        'Gemini API key is not configured in Convex. Set it with "npx convex env set GEMINI_API_KEY".'
-      );
-    }
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-3.6-flash" });
     const systemInstruction =
       settings.systemInstruction === LEGACY_DEFAULT_SYSTEM_INSTRUCTION
         ? DEFAULT_SYSTEM_INSTRUCTION
@@ -356,11 +430,53 @@ Rules:
 11. bookingDetails is optional and should be omitted for all non-booking actions.
 `;
 
+    let text: string | undefined;
     try {
-      const result = await model.generateContent(prompt);
-      const response = result.response;
-      const text = response.text();
-      
+      if (env.GEMINI_API_KEY) {
+        const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
+        const model = genAI.getGenerativeModel({ model: "gemini-3.6-flash" });
+        try {
+          const result = await model.generateContent(prompt);
+          text = result.response.text();
+        } catch (providerError) {
+          console.warn(
+            "Gemini failed; trying OpenRouter free model:",
+            providerError instanceof Error ? providerError.message : "Unknown provider error"
+          );
+        }
+      }
+
+      if (!text && env.OPENROUTER_API_KEY) {
+        try {
+          text = await generateOpenRouterFree(env.OPENROUTER_API_KEY, prompt);
+        } catch (providerError) {
+          console.warn(
+            "OpenRouter free model failed; trying Z.AI free model:",
+            providerError instanceof Error ? providerError.message : "Unknown provider error"
+          );
+        }
+      }
+
+      if (!text && env.ZAI_API_KEY) {
+        try {
+          text = await generateZaiFallback(env.ZAI_API_KEY, prompt);
+        } catch (providerError) {
+          console.error(
+            "Z.AI free model failed:",
+            providerError instanceof Error ? providerError.message : "Unknown provider error"
+          );
+        }
+      }
+
+      if (!text) {
+        if (!env.GEMINI_API_KEY && !env.OPENROUTER_API_KEY && !env.ZAI_API_KEY) {
+          console.warn(
+            "Configure GEMINI_API_KEY, OPENROUTER_API_KEY, or ZAI_API_KEY to enable AI responses."
+          );
+        }
+        throw new AiProvidersUnavailableError();
+      }
+
       // Parse JSON response
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (!jsonMatch) {
@@ -524,8 +640,8 @@ Rules:
 
       return { ...aiResponse, action, response: responseText };
     } catch (error) {
-      if (isGeminiQuotaError(error)) {
-        console.warn("Gemini quota exhausted while processing a message.");
+      if (error instanceof AiProvidersUnavailableError) {
+        console.warn("AI providers unavailable while processing a message.");
         const response = "The system is temporarily unavailable. Please try again later.";
         if (args.messageId) {
           await ctx.runMutation(internal.messages.updateStatusForOwner, {

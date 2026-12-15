@@ -4,6 +4,8 @@ import { v } from "convex/values";
 export default defineApp({
   env: {
     GEMINI_API_KEY: v.optional(v.string()),
+    OPENROUTER_API_KEY: v.optional(v.string()),
+    ZAI_API_KEY: v.optional(v.string()),
     GOOGLE_OAUTH_CLIENT_ID: v.optional(v.string()),
     GOOGLE_OAUTH_CLIENT_SECRET: v.optional(v.string()),
     GOOGLE_TOKEN_ENCRYPTION_KEY: v.optional(v.string()),

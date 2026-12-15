@@ -1,10 +1,10 @@
 # AutoMessage - AI-Powered Messaging & Appointment Scheduling
 
-A full-stack automated messaging and appointment scheduling application built with Next.js, Convex, and Google Gemini API.
+A full-stack automated messaging and appointment scheduling application built with Next.js and Convex, using Gemini, OpenRouter, and Z.AI for automated replies.
 
 ## Features
 
-- **AI-Powered Responses**: Uses Google Gemini API to intelligently respond to customer messages
+- **AI-Powered Responses**: Uses Gemini first, then OpenRouter's free model router and a Z.AI free-model fallback
 - **Automated Appointment Booking**: AI parses scheduling requests and books appointments automatically
 - **Template System**: Create and manage message templates with trigger keywords
 - **Real-Time Dashboard**: Live statistics for messages, appointments, and templates
@@ -21,13 +21,13 @@ A full-stack automated messaging and appointment scheduling application built wi
 - **Frontend**: Next.js (App Router), TypeScript, Tailwind CSS
 - **Backend & Database**: Convex
 - **Authentication**: Firebase Authentication, verified by Convex using Firebase ID tokens
-- **AI Integration**: Google Gemini API
+- **AI Integration**: Gemini 3.6 Flash, OpenRouter free models, and Z.AI GLM-4.7-Flash
 - **UI Components**: Shadcn UI, Lucide React Icons
 
 ## Prerequisites
 
 - Node.js 18+ installed
-- Google Gemini API key
+- Gemini, OpenRouter, and Z.AI API keys (stored in Convex; see free-tier setup)
 - Convex account
 - Firebase project with a registered Web app and enabled sign-in providers
 
@@ -53,7 +53,7 @@ NEXT_PUBLIC_FIREBASE_APP_ID=your-firebase-web-app-id
 
 See [SETUP.md](./SETUP.md) for provider setup and the optional Firebase web
 config values. Set `FIREBASE_PROJECT_ID` on the matching Convex deployment; it
-must match `NEXT_PUBLIC_FIREBASE_PROJECT_ID`. The Gemini API key is set in the
+must match `NEXT_PUBLIC_FIREBASE_PROJECT_ID`. AI provider keys are set in the
 Convex deployment because AI processing runs there. The same guide includes
 Meta app configuration and Facebook Page connection steps.
 

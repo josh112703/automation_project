@@ -139,14 +139,31 @@ META_APP_SECRET=your_meta_app_secret
 META_TOKEN_ENCRYPTION_KEY=the_same_meta_encryption_key_as_the_next_app
 META_GRAPH_API_VERSION=the_same_graph_api_version_as_the_next_app
 GEMINI_API_KEY=your_gemini_api_key
+OPENROUTER_API_KEY=your_openrouter_api_key
+ZAI_API_KEY=your_zai_api_key
 GOOGLE_OAUTH_CLIENT_ID=the_same_google_oauth_client_id_as_the_next_app
 GOOGLE_OAUTH_CLIENT_SECRET=the_same_google_oauth_client_secret_as_the_next_app
 GOOGLE_TOKEN_ENCRYPTION_KEY=the_same_google_encryption_key_as_the_next_app
 ```
 
-Set each value with `npx convex env set NAME "value"` for the deployment. These
-Secrets are used by Convex actions to call Gemini and provider APIs, decrypt
-tokens, and verify Meta webhook signatures.
+Set the AI keys as Convex environment variables, not in `.env.local`:
+
+```powershell
+npx convex env set GEMINI_API_KEY
+npx convex env set OPENROUTER_API_KEY
+npx convex env set ZAI_API_KEY
+```
+
+Enter each key when prompted. Set them separately for production with
+`npx convex env set --prod NAME`. The chatbot uses Gemini `gemini-3.6-flash`,
+then OpenRouter's `openrouter/free` router, then Z.AI's zero-priced
+`glm-4.7-flash` model. OpenRouter and Z.AI model IDs are fixed in code to avoid
+accidentally selecting a paid model. To keep Gemini free, the Google AI Studio
+project for `GEMINI_API_KEY` must remain on Google's Free tier; the same Gemini
+model is billed if that project uses a paid tier. Check the [Gemini pricing
+page](https://ai.google.dev/gemini-api/docs/pricing) and project billing tier.
+All three providers can rate limit free use, and their quotas and availability
+can vary.
 
 ## Getting Convex URL
 
@@ -154,20 +171,6 @@ tokens, and verify Meta webhook signatures.
 2. Follow the prompts to create a Convex project.
 3. Copy the deployment URL from the output and add it as
    `NEXT_PUBLIC_CONVEX_URL`.
-
-## Getting Gemini API Key
-
-1. Go to [Google AI Studio](https://aistudio.google.com/apikey).
-2. Create a new API key.
-3. Set it in the Convex deployment with
-   `npx convex env set GEMINI_API_KEY "your_key"`. Gemini runs in Convex, so
-   putting this key only in `.env.local` is not sufficient.
-
-Gemini offers a limited free tier for eligible models; quotas and model access
-can change. Google may use free-tier prompts and responses to improve its
-products, so avoid sending sensitive customer information unless that use
-complies with your privacy requirements. See
-[Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing).
 
 ## Connecting Google Calendar
 
