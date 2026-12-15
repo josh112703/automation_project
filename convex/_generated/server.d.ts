@@ -31,8 +31,6 @@ type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
   readonly GEMINI_API_KEY: string | undefined;
-  readonly OPENROUTER_API_KEY: string | undefined;
-  readonly ZAI_API_KEY: string | undefined;
   readonly GOOGLE_OAUTH_CLIENT_ID: string | undefined;
   readonly GOOGLE_OAUTH_CLIENT_SECRET: string | undefined;
   readonly GOOGLE_TOKEN_ENCRYPTION_KEY: string | undefined;
@@ -40,6 +38,8 @@ type Env = {
   readonly META_GRAPH_API_VERSION: string | undefined;
   readonly META_TOKEN_ENCRYPTION_KEY: string | undefined;
   readonly META_WEBHOOK_VERIFY_TOKEN: string | undefined;
+  readonly OPENROUTER_API_KEY: string | undefined;
+  readonly ZAI_API_KEY: string | undefined;
 };
 
 /**
