@@ -328,7 +328,13 @@ function SettingsContent() {
     setIsConnectingFacebook(true);
     setFacebookNotice(null);
     try {
-      const state = crypto.randomUUID();
+      const stateBytes = crypto.getRandomValues(new Uint8Array(16));
+      stateBytes[6] = (stateBytes[6] & 0x0f) | 0x40;
+      stateBytes[8] = (stateBytes[8] & 0x3f) | 0x80;
+      const stateHex = Array.from(stateBytes, (byte) =>
+        byte.toString(16).padStart(2, "0")
+      ).join("");
+      const state = `${stateHex.slice(0, 8)}-${stateHex.slice(8, 12)}-${stateHex.slice(12, 16)}-${stateHex.slice(16, 20)}-${stateHex.slice(20)}`;
       await beginFacebookConnection({ state });
       const authToken = await firebaseUser?.getIdToken();
       if (!authToken) {
@@ -371,7 +377,14 @@ function SettingsContent() {
           setIsConnectingFacebook(false);
           return;
         }
-        throw new Error("Facebook connection could not be started.");
+        const serverMessage =
+          typeof result === "object" &&
+          result !== null &&
+          "error" in result &&
+          typeof result.error === "string"
+            ? result.error
+            : "Facebook connection could not be started.";
+        throw new Error(serverMessage);
       }
       popup.location.assign(result.url);
     } catch (error) {
@@ -380,7 +393,10 @@ function SettingsContent() {
       setActiveOAuthProvider(null);
       console.error("Could not begin Facebook Page connection:", error);
       setFacebookNotice({
-        message: "Could not start Facebook connection. Please try again.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Could not start Facebook connection. Please try again.",
         tone: "error",
       });
       setIsConnectingFacebook(false);
@@ -417,7 +433,13 @@ function SettingsContent() {
     setIsConnectingGoogleCalendar(true);
     setGoogleCalendarNotice(null);
     try {
-      const state = crypto.randomUUID();
+      const stateBytes = crypto.getRandomValues(new Uint8Array(16));
+      stateBytes[6] = (stateBytes[6] & 0x0f) | 0x40;
+      stateBytes[8] = (stateBytes[8] & 0x3f) | 0x80;
+      const stateHex = Array.from(stateBytes, (byte) =>
+        byte.toString(16).padStart(2, "0")
+      ).join("");
+      const state = `${stateHex.slice(0, 8)}-${stateHex.slice(8, 12)}-${stateHex.slice(12, 16)}-${stateHex.slice(16, 20)}-${stateHex.slice(20)}`;
       await beginGoogleCalendarConnection({ state });
       const authToken = await firebaseUser?.getIdToken();
       if (!authToken) {
