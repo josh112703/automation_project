@@ -34,6 +34,7 @@ type Env = {
   readonly GOOGLE_OAUTH_CLIENT_ID: string | undefined;
   readonly GOOGLE_OAUTH_CLIENT_SECRET: string | undefined;
   readonly GOOGLE_TOKEN_ENCRYPTION_KEY: string | undefined;
+  readonly GROQ_API_KEY: string | undefined;
   readonly META_APP_SECRET: string | undefined;
   readonly META_GRAPH_API_VERSION: string | undefined;
   readonly META_TOKEN_ENCRYPTION_KEY: string | undefined;

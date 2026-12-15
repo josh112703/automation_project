@@ -133,6 +133,48 @@ async function generateZaiFallback(apiKey: string, prompt: string) {
   return content;
 }
 
+async function generateGroqFallback(apiKey: string, prompt: string) {
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "openai/gpt-oss-20b",
+      messages: [{ role: "user", content: prompt }],
+      response_format: { type: "json_object" },
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Groq fallback request failed with status ${response.status}.`);
+  }
+
+  const result: unknown = await response.json();
+  if (typeof result !== "object" || result === null) {
+    throw new Error("Groq fallback returned an invalid response.");
+  }
+  const choices = (result as Record<string, unknown>).choices;
+  if (!Array.isArray(choices) || choices.length === 0) {
+    throw new Error("Groq fallback returned no response choices.");
+  }
+  const firstChoice = choices[0];
+  if (typeof firstChoice !== "object" || firstChoice === null) {
+    throw new Error("Groq fallback returned an invalid response choice.");
+  }
+  const message = (firstChoice as Record<string, unknown>).message;
+  if (typeof message !== "object" || message === null) {
+    throw new Error("Groq fallback returned no message.");
+  }
+  const content = (message as Record<string, unknown>).content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw new Error("Groq fallback returned empty content.");
+  }
+  return content;
+}
+
 function isValidBookingDetails(
   date: string,
   time: string,
@@ -462,16 +504,32 @@ Rules:
           text = await generateZaiFallback(env.ZAI_API_KEY, prompt);
         } catch (providerError) {
           console.error(
-            "Z.AI free model failed:",
+            "Z.AI free model failed; trying Groq Free tier:",
+            providerError instanceof Error ? providerError.message : "Unknown provider error"
+          );
+        }
+      }
+
+      if (!text && env.GROQ_API_KEY) {
+        try {
+          text = await generateGroqFallback(env.GROQ_API_KEY, prompt);
+        } catch (providerError) {
+          console.error(
+            "Groq Free tier fallback failed:",
             providerError instanceof Error ? providerError.message : "Unknown provider error"
           );
         }
       }
 
       if (!text) {
-        if (!env.GEMINI_API_KEY && !env.OPENROUTER_API_KEY && !env.ZAI_API_KEY) {
+        if (
+          !env.GEMINI_API_KEY &&
+          !env.OPENROUTER_API_KEY &&
+          !env.ZAI_API_KEY &&
+          !env.GROQ_API_KEY
+        ) {
           console.warn(
-            "Configure GEMINI_API_KEY, OPENROUTER_API_KEY, or ZAI_API_KEY to enable AI responses."
+            "Configure GEMINI_API_KEY, OPENROUTER_API_KEY, ZAI_API_KEY, or GROQ_API_KEY to enable AI responses."
           );
         }
         throw new AiProvidersUnavailableError();

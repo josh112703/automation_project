@@ -141,6 +141,7 @@ META_GRAPH_API_VERSION=the_same_graph_api_version_as_the_next_app
 GEMINI_API_KEY=your_gemini_api_key
 OPENROUTER_API_KEY=your_openrouter_api_key
 ZAI_API_KEY=your_zai_api_key
+GROQ_API_KEY=your_groq_api_key
 GOOGLE_OAUTH_CLIENT_ID=the_same_google_oauth_client_id_as_the_next_app
 GOOGLE_OAUTH_CLIENT_SECRET=the_same_google_oauth_client_secret_as_the_next_app
 GOOGLE_TOKEN_ENCRYPTION_KEY=the_same_google_encryption_key_as_the_next_app
@@ -152,18 +153,21 @@ Set the AI keys as Convex environment variables, not in `.env.local`:
 npx convex env set GEMINI_API_KEY
 npx convex env set OPENROUTER_API_KEY
 npx convex env set ZAI_API_KEY
+npx convex env set GROQ_API_KEY
 ```
 
 Enter each key when prompted. Set them separately for production with
 `npx convex env set --prod NAME`. The chatbot uses Gemini `gemini-3.6-flash`,
-then OpenRouter's `openrouter/free` router, then Z.AI's zero-priced
-`glm-4.7-flash` model. OpenRouter and Z.AI model IDs are fixed in code to avoid
-accidentally selecting a paid model. To keep Gemini free, the Google AI Studio
-project for `GEMINI_API_KEY` must remain on Google's Free tier; the same Gemini
-model is billed if that project uses a paid tier. Check the [Gemini pricing
-page](https://ai.google.dev/gemini-api/docs/pricing) and project billing tier.
-All three providers can rate limit free use, and their quotas and availability
-can vary.
+then OpenRouter's `openrouter/free` router, then Z.AI's `glm-4.7-flash` model,
+then Groq's `openai/gpt-oss-20b` model. Keep the Groq account on the Free tier:
+upgrading to Developer tier enables pay-as-you-go billing. The fixed model uses
+Groq Free tier quotas while the account remains on Free; it can stop responding
+when those quotas are reached. See [Groq rate limits](https://console.groq.com/docs/rate-limits)
+and [Groq billing FAQs](https://console.groq.com/docs/billing-faqs). To keep
+Gemini free, the Google AI Studio project for `GEMINI_API_KEY` must remain on
+Google's Free tier; the same Gemini model is billed if that project uses a paid
+tier. Check the [Gemini pricing page](https://ai.google.dev/gemini-api/docs/pricing)
+and project billing tier. Provider quotas and availability can vary.
 
 ## Getting Convex URL
 

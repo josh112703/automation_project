@@ -1,10 +1,10 @@
 # AutoMessage - AI-Powered Messaging & Appointment Scheduling
 
-A full-stack automated messaging and appointment scheduling application built with Next.js and Convex, using Gemini, OpenRouter, and Z.AI for automated replies.
+A full-stack automated messaging and appointment scheduling application built with Next.js and Convex, using Gemini, OpenRouter, Z.AI, and Groq for automated replies.
 
 ## Features
 
-- **AI-Powered Responses**: Uses Gemini first, then OpenRouter's free model router and a Z.AI free-model fallback
+- **AI-Powered Responses**: Uses Gemini first, then OpenRouter's free model router, Z.AI, and Groq Free tier fallbacks
 - **Automated Appointment Booking**: AI parses scheduling requests and books appointments automatically
 - **Template System**: Create and manage message templates with trigger keywords
 - **Real-Time Dashboard**: Live statistics for messages, appointments, and templates
@@ -21,13 +21,13 @@ A full-stack automated messaging and appointment scheduling application built wi
 - **Frontend**: Next.js (App Router), TypeScript, Tailwind CSS
 - **Backend & Database**: Convex
 - **Authentication**: Firebase Authentication, verified by Convex using Firebase ID tokens
-- **AI Integration**: Gemini 3.6 Flash, OpenRouter free models, and Z.AI GLM-4.7-Flash
+- **AI Integration**: Gemini 3.6 Flash, OpenRouter free models, Z.AI GLM-4.7-Flash, and Groq GPT-OSS 20B
 - **UI Components**: Shadcn UI, Lucide React Icons
 
 ## Prerequisites
 
 - Node.js 18+ installed
-- Gemini, OpenRouter, and Z.AI API keys (stored in Convex; see free-tier setup)
+- Gemini, OpenRouter, Z.AI, and Groq API keys (stored in Convex; see free-tier setup)
 - Convex account
 - Firebase project with a registered Web app and enabled sign-in providers
 
