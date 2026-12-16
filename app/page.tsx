@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowRight,
   Calendar,
@@ -56,16 +57,6 @@ const capabilities = [
   },
 ];
 
-function MessengerMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
-      <path fill="#1877F2" d="M4.4 16.8 4.8 21c.1.8 1 1.3 1.7.8l4.2-2.7z" />
-      <circle cx="12" cy="10.8" r="9.3" fill="#1877F2" />
-      <path transform="translate(-1.2 0)" fill="white" d="m6.2 14.4 3.4-5.1c.3-.5 1-.6 1.5-.3l3.2 2.4 4.2-3.1c.9-.7 2 .4 1.4 1.3l-3.5 5.4c-.3.5-1 .6-1.5.3l-3.1-2.3-4.2 3.1c-.9.7-2-.4-1.4-1.7Z" />
-    </svg>
-  );
-}
-
 function InstagramMark() {
   return (
     <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
@@ -80,29 +71,6 @@ function InstagramMark() {
       <rect x="6.5" y="6.5" width="11" height="11" rx="3.5" fill="none" stroke="white" strokeWidth="1.8" />
       <circle cx="12" cy="12" r="2.7" fill="none" stroke="white" strokeWidth="1.8" />
       <circle cx="17.2" cy="6.9" r="1" fill="white" />
-    </svg>
-  );
-}
-
-function GoogleCalendarMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
-      <defs>
-        <clipPath id="calendar-mark-clip">
-          <rect x="2" y="2" width="20" height="20" rx="3.2" />
-        </clipPath>
-      </defs>
-      <g clipPath="url(#calendar-mark-clip)">
-        <rect x="2" y="2" width="20" height="20" fill="#4285F4" />
-        <rect x="2" y="2" width="12" height="7" fill="#4C8BF5" />
-        <rect x="14" y="2" width="8" height="7" fill="#1967D2" />
-        <rect x="2" y="9" width="7" height="13" fill="#188038" />
-        <rect x="9" y="9" width="7" height="13" fill="#34A853" />
-        <rect x="16" y="9" width="6" height="9" fill="#FBBC04" />
-        <path fill="#EA4335" d="M16 18h6l-6 4z" />
-        <rect x="8" y="7" width="8" height="9" fill="white" />
-        <text x="12" y="14.7" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#4285F4">31</text>
-      </g>
     </svg>
   );
 }
@@ -162,7 +130,7 @@ export default function Home() {
           <div className="relative grid gap-3 sm:grid-cols-3 sm:items-center sm:gap-0">
             <div className="relative flex items-center gap-4 rounded-2xl bg-white/70 p-4 sm:mr-8 sm:block sm:bg-transparent sm:p-0">
               <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#e8f1ff] text-[#1877F2] ring-8 ring-card">
-                <MessengerMark />
+                <Image src="/icons/messenger.svg" alt="" width={28} height={28} />
               </div>
               <div className="sm:mt-5">
                 <p className="font-semibold text-foreground">Messenger</p>
@@ -180,7 +148,7 @@ export default function Home() {
             </div>
             <div className="relative flex items-center gap-4 rounded-2xl bg-white/70 p-4 sm:block sm:bg-transparent sm:p-0">
               <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-secondary text-primary ring-8 ring-card">
-                <GoogleCalendarMark />
+                <Image src="/icons/google-calendar.svg" alt="" width={28} height={28} />
               </div>
               <div className="sm:mt-5">
                 <p className="font-semibold text-foreground">Google Calendar</p>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <defs><clipPath id="calendar"><rect x="2" y="2" width="20" height="20" rx="3.2"/></clipPath></defs>
+  <g clip-path="url(#calendar)">
+    <rect x="2" y="2" width="20" height="20" fill="#4285F4"/>
+    <rect x="2" y="2" width="12" height="7" fill="#4C8BF5"/>
+    <rect x="14" y="2" width="8" height="7" fill="#1967D2"/>
+    <rect x="2" y="9" width="7" height="13" fill="#188038"/>
+    <rect x="9" y="9" width="7" height="13" fill="#34A853"/>
+    <rect x="16" y="9" width="6" height="9" fill="#FBBC04"/>
+    <path fill="#EA4335" d="M16 18h6l-6 4z"/>
+    <rect x="8" y="7" width="8" height="9" fill="#fff"/>
+    <text x="12" y="14.7" text-anchor="middle" font-family="Arial,sans-serif" font-size="7.5" font-weight="700" fill="#4285F4">31</text>
+  </g>
+</svg>
