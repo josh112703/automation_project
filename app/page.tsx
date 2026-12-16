@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, Calendar, FileText, MessageSquare, Terminal } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  FileText,
+  MessageSquare,
+  Terminal,
+} from "lucide-react";
 import { LandingPreview } from "@/components/landing-preview";
 
 const steps = [
@@ -50,6 +56,57 @@ const capabilities = [
   },
 ];
 
+function MessengerMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
+      <path fill="#1877F2" d="M4.4 16.8 4.8 21c.1.8 1 1.3 1.7.8l4.2-2.7z" />
+      <circle cx="12" cy="10.8" r="9.3" fill="#1877F2" />
+      <path transform="translate(-1.2 0)" fill="white" d="m6.2 14.4 3.4-5.1c.3-.5 1-.6 1.5-.3l3.2 2.4 4.2-3.1c.9-.7 2 .4 1.4 1.3l-3.5 5.4c-.3.5-1 .6-1.5.3l-3.1-2.3-4.2 3.1c-.9.7-2-.4-1.4-1.7Z" />
+    </svg>
+  );
+}
+
+function InstagramMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
+      <defs>
+        <linearGradient id="instagram-gradient" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#FFB900" />
+          <stop offset="0.45" stopColor="#FF0169" />
+          <stop offset="1" stopColor="#7638FA" />
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#instagram-gradient)" />
+      <rect x="6.5" y="6.5" width="11" height="11" rx="3.5" fill="none" stroke="white" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="2.7" fill="none" stroke="white" strokeWidth="1.8" />
+      <circle cx="17.2" cy="6.9" r="1" fill="white" />
+    </svg>
+  );
+}
+
+function GoogleCalendarMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
+      <defs>
+        <clipPath id="calendar-mark-clip">
+          <rect x="2" y="2" width="20" height="20" rx="3.2" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#calendar-mark-clip)">
+        <rect x="2" y="2" width="20" height="20" fill="#4285F4" />
+        <rect x="2" y="2" width="12" height="7" fill="#4C8BF5" />
+        <rect x="14" y="2" width="8" height="7" fill="#1967D2" />
+        <rect x="2" y="9" width="7" height="13" fill="#188038" />
+        <rect x="9" y="9" width="7" height="13" fill="#34A853" />
+        <rect x="16" y="9" width="6" height="9" fill="#FBBC04" />
+        <path fill="#EA4335" d="M16 18h6l-6 4z" />
+        <rect x="8" y="7" width="8" height="9" fill="white" />
+        <text x="12" y="14.7" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#4285F4">31</text>
+      </g>
+    </svg>
+  );
+}
+
 export default function Home() {
   return (
     <div className="bg-background text-foreground">
@@ -87,13 +144,50 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Channel strip */}
+      {/* Connected tools */}
       <section className="border-y border-border bg-card">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-5 text-sm text-muted-foreground sm:justify-between sm:px-6">
-          <span>Connects to</span>
-          <span className="font-medium text-foreground">Messenger</span>
-          <span className="font-medium text-foreground">Instagram</span>
-          <span className="font-medium text-foreground">Google Calendar</span>
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-14 lg:grid-cols-[0.9fr_1.5fr] lg:items-center lg:gap-20">
+          <div>
+            <p className="mb-3 text-sm font-medium text-primary">
+              A little less juggling
+            </p>
+            <h2 className="max-w-sm text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              Meet people where they already are.
+            </h2>
+            <p className="mt-4 max-w-md text-[15px] leading-7 text-muted-foreground sm:text-base">
+              Keep the conversation natural. AutoMessage brings your inbox and calendar together, so a simple question can become a confirmed appointment.
+            </p>
+          </div>
+
+          <div className="relative grid gap-3 sm:grid-cols-3 sm:items-center sm:gap-0">
+            <div className="relative flex items-center gap-4 rounded-2xl bg-white/70 p-4 sm:mr-8 sm:block sm:bg-transparent sm:p-0">
+              <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#e8f1ff] text-[#1877F2] ring-8 ring-card">
+                <MessengerMark />
+              </div>
+              <div className="sm:mt-5">
+                <p className="font-semibold text-foreground">Messenger</p>
+                <p className="mt-1 text-sm leading-5 text-muted-foreground">Start the conversation</p>
+              </div>
+            </div>
+            <div className="relative flex items-center gap-4 rounded-2xl bg-white/70 p-4 sm:mr-8 sm:block sm:bg-transparent sm:p-0">
+              <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#fce8f0] text-[#E1306C] ring-8 ring-card">
+                <InstagramMark />
+              </div>
+              <div className="sm:mt-5">
+                <p className="font-semibold text-foreground">Instagram</p>
+                <p className="mt-1 text-sm leading-5 text-muted-foreground">Keep it personal</p>
+              </div>
+            </div>
+            <div className="relative flex items-center gap-4 rounded-2xl bg-white/70 p-4 sm:block sm:bg-transparent sm:p-0">
+              <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-secondary text-primary ring-8 ring-card">
+                <GoogleCalendarMark />
+              </div>
+              <div className="sm:mt-5">
+                <p className="font-semibold text-foreground">Google Calendar</p>
+                <p className="mt-1 text-sm leading-5 text-muted-foreground">Make a time that works</p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
