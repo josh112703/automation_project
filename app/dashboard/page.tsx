@@ -85,7 +85,7 @@ function DashboardContent() {
       </header>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <Card className="border-border/80 shadow-[0_1px_2px_rgba(37,37,43,0.04)]">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Messages</CardTitle>
@@ -133,11 +133,11 @@ function DashboardContent() {
               description="Messages from your connected channels and simulator will appear here."
             />
           ) : (
-            <div className="space-y-4">
+            <div className="divide-y divide-border/70">
               {recentMessages.map((message: Doc<"messages">) => (
                 <div
                   key={message._id}
-                  className="flex items-start gap-4 border-b pb-4 last:border-0 last:pb-0"
+                  className="flex items-start gap-4 py-4 first:pt-0 last:pb-0"
                 >
                   <div className="flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">

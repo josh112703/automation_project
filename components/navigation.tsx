@@ -47,7 +47,7 @@ export function Navigation() {
   };
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-border/50 bg-background/95 backdrop-blur-sm">
+    <nav className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl supports-[backdrop-filter]:bg-background/75">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex h-14 items-center justify-between gap-4 sm:h-16">
           <Link href={user ? "/dashboard" : "/"} className="flex shrink-0 items-center gap-2.5">
@@ -85,9 +85,9 @@ export function Navigation() {
                       onClick={() => setMenuOpen(false)}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors whitespace-nowrap",
+                        "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 whitespace-nowrap",
                         isActive
-                          ? "bg-muted text-foreground"
+                          ? "bg-primary/10 text-primary"
                           : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                       )}
                     >
