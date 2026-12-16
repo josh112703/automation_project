@@ -56,39 +56,35 @@ export default function Home() {
       {/* Hero */}
       <section className="border-b border-border bg-background">
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid min-h-0 grid-cols-1 items-center gap-8 py-8 sm:gap-10 sm:py-12 lg:min-h-[430px] lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:py-10">
-            <div className="flex min-w-0 flex-col justify-center lg:py-8">
-              <p className="mb-3 text-sm font-medium text-muted-foreground">
-                MESSAGING &amp; APPOINTMENTS
-              </p>
-              <h1 className="max-w-[580px] text-[clamp(2rem,4.5vw,3rem)] font-semibold leading-[1.08] tracking-[-0.04em]">
-                Handle customer messages and bookings in one place.
-              </h1>
-              <p className="mt-4 max-w-lg text-base leading-7 text-muted-foreground">
-                Reply to Messenger and Instagram inquiries, then add confirmed appointments to Google Calendar.
-              </p>
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/signup"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                >
-                  Create an account
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/login"
-                  className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-transparent px-5 text-sm font-medium transition-colors hover:bg-muted"
-                >
-                  Sign in
-                </Link>
-              </div>
+          <div className="hero-hierarchy grid min-h-0 grid-cols-1 items-center lg:min-h-[430px] lg:grid-cols-[0.9fr_1.1fr]">
+            <div className="hero-copy flex min-w-0 flex-col justify-center lg:py-8">
+                      <p className="mb-3 text-sm font-medium text-muted-foreground">
+                        MESSAGING &amp; APPOINTMENTS
+                      </p>
+                      <h1 className="hero-title max-w-[640px] font-semibold leading-[1.04] tracking-[-0.04em]">
+                        Handle customer messages and bookings in one place.
+                      </h1>
+                      <p className="mt-4 max-w-lg text-base leading-7 text-muted-foreground">
+                        Reply to Messenger and Instagram inquiries, then add confirmed appointments to Google Calendar.
+                      </p>
+                      <div className="mt-6 flex flex-wrap items-center gap-3">
+                        <Link
+                          href="/signup"
+                          className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                        >
+                          Create an account
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                        <Link
+                          href="/login"
+                          className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-transparent px-5 text-sm font-medium transition-colors hover:bg-muted"
+                        >
+                          Sign in
+                        </Link>
+                      </div>
             </div>
-
-            <div className="flex min-w-0 flex-col justify-center">
-              <div className="relative z-10 w-full">
-                <LandingPreview />
-              </div>
-
+            <div className="hero-preview flex min-w-0 flex-col justify-center">
+              <LandingPreview />
             </div>
           </div>
         </div>

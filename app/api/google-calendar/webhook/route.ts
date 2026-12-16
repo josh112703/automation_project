@@ -26,15 +26,9 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Handle webhook verification (GET request from Google)
-export async function GET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams;
-  const challenge = searchParams.get("challenge");
-  
-  if (challenge) {
-    // Return the challenge to verify the webhook
-    return NextResponse.json({ challenge });
-  }
-  
-  return NextResponse.json({ error: "Missing challenge parameter" }, { status: 400 });
+export async function GET() {
+  return NextResponse.json(
+    { error: "Method not allowed" },
+    { status: 405, headers: { Allow: "POST" } }
+  );
 }

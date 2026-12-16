@@ -45,6 +45,9 @@ export const receiveMessage = action({
     response: string;
   }> => {
     const ownerId = await requireIntegrationOwner(ctx, args.token);
+    if (args.sender.trim().length > 200 || args.content.trim().length > 8000) {
+      throw new Error("Sender or message is too long");
+    }
     const messageId = await ctx.runMutation(
       internal.messages.sendForOwner,
       {
@@ -79,6 +82,9 @@ export const checkSlot = action({
     args
   ): Promise<{ slots: string[]; timeZone: string }> => {
     const ownerId = await requireIntegrationOwner(ctx, args.token);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(args.date) || args.date < "2000-01-01" || args.date > "2100-12-31") {
+      throw new Error("Invalid date");
+    }
     const connection = await ctx.runQuery(
       internal.googleCalendarAuth.getForOwner,
       { ownerId }

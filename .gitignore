@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local design tooling runtime state
+/.impeccable/config.local.json
+/.impeccable/live/sessions/
+/.impeccable/live/*.log

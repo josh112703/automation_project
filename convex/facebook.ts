@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalQuery, mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
 import {
   beginConnectAttempt,
@@ -20,7 +20,7 @@ export const beginConnection = mutation({
   },
 });
 
-export const completeConnection = mutation({
+export const completeConnection = internalMutation({
   args: {
     state: v.string(),
     pages: v.array(

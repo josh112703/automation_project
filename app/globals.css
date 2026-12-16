@@ -81,10 +81,46 @@
     background-image: none;
     color: var(--foreground);
     font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 20%, transparent);
+    color: var(--foreground);
   }
 
   :where(a, button, input, textarea, [role="button"]):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
+  }
+}
+
+.preview-compact .preview-messages {
+  min-height: 5rem;
+}
+
+.hero-hierarchy {
+  gap: 3rem;
+  padding-block: 2.5rem;
+}
+
+.hero-hierarchy .hero-title {
+  max-width: 40rem;
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+}
+
+@media (max-width: 1023px) {
+  .hero-hierarchy {
+    gap: 2.5rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .hero-hierarchy {
+    gap: 2rem;
+  }
+
+  .hero-hierarchy .hero-title {
+    font-size: clamp(2.25rem, 8vw, 3rem);
   }
 }

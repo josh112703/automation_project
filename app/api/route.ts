@@ -6,14 +6,27 @@ import { isRecord } from "@/lib/utils";
 
 export async function POST(request: NextRequest) {
   try {
+    const contentLength = Number(request.headers.get("content-length") ?? 0);
+    if (contentLength > 16_384) {
+      return NextResponse.json({ error: "Request body is too large" }, { status: 413 });
+    }
     const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) {
       return NextResponse.json({ error: "Bearer integration token required" }, { status: 401 });
     }
 
+    let rawBody: string;
+    try {
+      rawBody = await request.text();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    if (rawBody.length > 16_384) {
+      return NextResponse.json({ error: "Request body is too large" }, { status: 413 });
+    }
     let body: unknown;
     try {
-      body = await request.json();
+      body = JSON.parse(rawBody);
     } catch {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
@@ -30,6 +43,9 @@ export async function POST(request: NextRequest) {
         { error: "Missing required fields: sender, content, platform" },
         { status: 400 }
       );
+    }
+    if (sender.length > 200 || content.length > 8_000) {
+      return NextResponse.json({ error: "Sender or message is too long" }, { status: 400 });
     }
 
     // Validate platform

@@ -44,7 +44,7 @@ export const validateConnectionAttempt = query({
   },
 });
 
-export const completeConnection = mutation({
+export const completeConnection = internalMutation({
   args: {
     state: v.string(),
     email: v.string(),

@@ -102,15 +102,28 @@ function formatSlot(
 
 export async function POST(request: NextRequest) {
   try {
+    const contentLength = Number(request.headers.get("content-length") ?? 0);
+    if (contentLength > 8_192) {
+      return NextResponse.json({ error: "Request body is too large" }, { status: 413 });
+    }
     const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) {
       return NextResponse.json({ error: "Bearer integration token required" }, { status: 401 });
     }
     const convexUrl = getConvexUrl();
 
+    let rawText: string;
+    try {
+      rawText = await request.text();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    if (rawText.length > 8_192) {
+      return NextResponse.json({ error: "Request body is too large" }, { status: 413 });
+    }
     let rawBody: unknown;
     try {
-      rawBody = await request.json();
+      rawBody = JSON.parse(rawText);
     } catch {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
@@ -130,6 +143,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+    if (clientName.length > 200 || requestedTime.length > 64) {
+      return NextResponse.json({ error: "Client name or requested time is too long" }, { status: 400 });
+    }
 
     const extracted = extractDateAndSlot(requestedTime);
     if (!extracted) {
@@ -137,6 +153,9 @@ export async function POST(request: NextRequest) {
         { error: "Invalid requestedTime format. Must be valid ISO date string." },
         { status: 400 }
       );
+    }
+    if (extracted.dateStr < "2000-01-01" || extracted.dateStr > "2100-12-31") {
+      return NextResponse.json({ error: "Requested date is outside the supported range" }, { status: 400 });
     }
 
     let { dateStr, timeSlot } = extracted;

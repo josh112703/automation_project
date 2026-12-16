@@ -43,7 +43,10 @@ export default function RootLayout({
             <main id="main-content" className="flex-1">{children}</main>
           </ConvexClientProvider>
         </FirebaseAuthStateProvider>
-      </body>
+{/* impeccable-live-start */}
+<script src="http://localhost:8400/live.js?token=faddc0c0-4e06-4509-b811-de868b8caade"></script>
+{/* impeccable-live-end */}
+</body>
     </html>
   );
 }

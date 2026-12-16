@@ -1,5 +1,5 @@
-import { ConvexHttpClient } from "convex/browser";
 import { NextRequest, NextResponse } from "next/server";
+import { fetchAction } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import {
   encryptFacebookAccessToken,
@@ -53,9 +53,9 @@ export async function GET(request: NextRequest) {
     const config = getFacebookOAuthConfig();
     const pages = await fetchFacebookPages(config, code);
     await subscribeMetaChannels(config, pages);
-    const client = new ConvexHttpClient(getConvexUrl());
-    await client.mutation(api.facebook.completeConnection, {
+    await fetchAction(api.oauthCompletions.completeFacebookConnection, {
       state,
+      cookieState: storedState,
       pages: pages.map(
         ({ pageId, pageName, accessToken, instagramAccountId, instagramUsername }) => ({
           pageId,
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
           ...encryptFacebookAccessToken(accessToken),
         })
       ),
-    });
+    }, { url: getConvexUrl() });
     return redirectToCompletion(request, "connected");
   } catch (error) {
     const result =

@@ -52,7 +52,7 @@ export function Navigation() {
         <div className="flex h-14 items-center justify-between gap-4 sm:h-16">
           <Link href={user ? "/dashboard" : "/"} className="flex shrink-0 items-center gap-2.5">
             <BrandMark className="h-8 w-8 text-primary" />
-            <span className="text-[15px] font-semibold tracking-tight">AutoMessage</span>
+            <span className="text-[15px] font-semibold tracking-[-0.02em]">AutoMessage</span>
           </Link>
           {user ? (
             <button

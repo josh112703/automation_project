@@ -67,11 +67,12 @@ function DashboardContent() {
   const recentMessages = messages?.slice(0, 5) ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-10">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="mt-1 text-sm text-muted-foreground">A quick look at your messages, appointments, and saved replies.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Workspace overview</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Dashboard</h1>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">A quick look at your messages, appointments, and saved replies.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/simulator" className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium transition-colors hover:bg-muted">
@@ -85,7 +86,7 @@ function DashboardContent() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card>
+        <Card className="border-border/80 shadow-[0_1px_2px_rgba(37,37,43,0.04)]">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Messages</CardTitle>
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
@@ -96,7 +97,7 @@ function DashboardContent() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-border/80 shadow-[0_1px_2px_rgba(37,37,43,0.04)]">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Booked Appointments</CardTitle>
             <Calendar className="h-4 w-4 text-muted-foreground" />
@@ -107,7 +108,7 @@ function DashboardContent() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-border/80 shadow-[0_1px_2px_rgba(37,37,43,0.04)]">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Templates</CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
@@ -121,7 +122,7 @@ function DashboardContent() {
       </div>
 
       {/* Recent Messages */}
-      <Card>
+      <Card className="border-border/80 shadow-[0_1px_2px_rgba(37,37,43,0.04)]">
         <CardHeader>
           <CardTitle>Recent Messages</CardTitle>
         </CardHeader>

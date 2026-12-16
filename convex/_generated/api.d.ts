@@ -20,6 +20,7 @@ import type * as lib_connectAttempts from "../lib/connectAttempts.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as messages from "../messages.js";
 import type * as metaWebhook from "../metaWebhook.js";
+import type * as oauthCompletions from "../oauthCompletions.js";
 import type * as scheduler from "../scheduler.js";
 import type * as settings from "../settings.js";
 import type * as templates from "../templates.js";
@@ -44,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   "lib/crypto": typeof lib_crypto;
   messages: typeof messages;
   metaWebhook: typeof metaWebhook;
+  oauthCompletions: typeof oauthCompletions;
   scheduler: typeof scheduler;
   settings: typeof settings;
   templates: typeof templates;

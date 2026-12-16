@@ -1,6 +1,6 @@
-import { ConvexHttpClient } from "convex/browser";
 import { NextRequest, NextResponse } from "next/server";
 import { google } from "googleapis";
+import { fetchAction } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import {
   createGoogleOAuthClient,
@@ -68,13 +68,13 @@ export async function GET(request: NextRequest) {
     const refreshToken = tokens.refresh_token
       ? encryptGoogleRefreshToken(tokens.refresh_token)
       : undefined;
-    const client = new ConvexHttpClient(getConvexUrl());
-    await client.mutation(api.googleCalendarAuth.completeConnection, {
+    await fetchAction(api.oauthCompletions.completeGoogleCalendarConnection, {
       state,
+      cookieState: storedState,
       email,
       timeZone,
       refreshToken,
-    });
+    }, { url: getConvexUrl() });
     return redirectToCompletion(request, "connected");
   } catch (error) {
     const result =

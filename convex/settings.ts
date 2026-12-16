@@ -16,6 +16,8 @@ import {
 } from "./aiSettingsDefaults";
 
 const MAX_BUSINESS_INFO_LENGTH = 5000;
+const MAX_SYSTEM_INSTRUCTION_LENGTH = 4000;
+const MAX_GOOGLE_WEBHOOK_SECRET_LENGTH = 256;
 
 const defaultSettings = {
   systemInstruction: DEFAULT_SYSTEM_INSTRUCTION,
@@ -106,6 +108,14 @@ export const upsert = mutation({
   handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
     const businessInfo = args.businessInfo?.trim();
+    const systemInstruction = args.systemInstruction.trim();
+    const googleWebhookSecret = args.googleWebhookSecret?.trim();
+    if (
+      systemInstruction.length > MAX_SYSTEM_INSTRUCTION_LENGTH ||
+      (googleWebhookSecret?.length ?? 0) > MAX_GOOGLE_WEBHOOK_SECRET_LENGTH
+    ) {
+      throw new Error("Settings value is too long");
+    }
     if (businessInfo && businessInfo.length > MAX_BUSINESS_INFO_LENGTH) {
       throw new Error(
         `Business information must be ${MAX_BUSINESS_INFO_LENGTH} characters or fewer`
@@ -133,13 +143,13 @@ export const upsert = mutation({
     }
 
     const patch = {
-      systemInstruction: args.systemInstruction,
+      systemInstruction,
       ...(businessInfo === undefined
         ? {}
         : { businessInfo, businessInfoConfigured: true }),
       operatingHours,
       slotDurationMinutes: args.slotDurationMinutes,
-      googleWebhookSecret: args.googleWebhookSecret?.trim() || undefined,
+      googleWebhookSecret: googleWebhookSecret || undefined,
     };
     const existing = await findSettings(ctx, ownerId);
     if (existing) {
