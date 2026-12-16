@@ -58,9 +58,6 @@ export default function Home() {
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
           <div className="hero-hierarchy grid min-h-0 grid-cols-1 items-center lg:min-h-[430px] lg:grid-cols-[0.9fr_1.1fr]">
             <div className="hero-copy flex min-w-0 flex-col justify-center lg:py-8">
-                      <p className="mb-3 text-sm font-medium text-muted-foreground">
-                        MESSAGING &amp; APPOINTMENTS
-                      </p>
                       <h1 className="hero-title max-w-[640px] font-semibold leading-[1.04] tracking-[-0.04em]">
                         Handle customer messages and bookings in one place.
                       </h1>
